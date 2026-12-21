@@ -26,9 +26,10 @@ test("guided fitness accepts creative fields alone on the first try", async t =>
   assert.equal(result.brief.copy, undefined);
 });
 
-test("all 40 approved references reach only matching interests and skills", async t => {
+test("all 40 references reach only matching interests and skills", async t => {
   const calls = mockAttempts(t, []);
-  const library = require("../../docs/approved-beginner-references.json");
+  const library = require("../models/beginnerInspiration");
+  assert.ok(library.every(ref => ref.title?.trim() && ref.idea?.trim()));
   const seen = new Set();
   for (const interest of ["fitness", "personal-finance"]) {
     for (const row of ["guided", "page", "click", "update"]) {
@@ -36,7 +37,7 @@ test("all 40 approved references reach only matching interests and skills", asyn
       await recommendBeginner(profile, [], pickBeginner(profile, [], [], catalog));
       const { data, system } = calls.at(-1);
       const expected = library.filter(r => r.category.toLowerCase().replace(" ", "-") === interest &&
-        r.level.toLowerCase() === row && r.decision === "Keep");
+        r.level.toLowerCase() === row);
       assert.deepEqual(data.inspiration, expected.map(({title, idea}) => ({title, idea})));
       assert.equal(data.copy, undefined);
       assert.match(system, /inspiration/);

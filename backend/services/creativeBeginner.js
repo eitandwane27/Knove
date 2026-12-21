@@ -1,8 +1,8 @@
-const library = require("../../docs/approved-beginner-references.json");
+const library = require("../models/beginnerInspiration");
 const { ideaKey } = require("../models/projectBrief");
 const { variety, repeatedSituation } = require("./beginnerVariety");
 
-const inspiration = library.filter(ref => ref.decision === "Keep")
+const inspiration = library
   .map(({category, level, title, idea}) => ({category, level, title, idea}));
 
 const designs = {

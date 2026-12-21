@@ -1,4 +1,4 @@
-const library = require("../../docs/approved-beginner-references.json");
+const library = require("../models/beginnerInspiration");
 const { demoFor } = require("../models/beginnerCatalog");
 const { ideaKey } = require("../models/projectBrief");
 const { BRANCHES } = require("../models/recommendationProfile");
@@ -69,7 +69,7 @@ function beginnerMessages(profile, scope, pick, recentIdeas, rejection) {
   if (pick.creative) return creativeMessages(profile, entry, recentIdeas, rejection);
   const { conceptId, directionId, row, title, audience, situation, need, facts, exclusions, failureCase } = entry;
   const selection = { conceptId, directionId, row, title, audience, situation, need, facts, exclusions, failureCase };
-  const inspiration = library.filter(ref => ref.decision === "Keep" &&
+  const inspiration = library.filter(ref =>
     ref.category.toLowerCase().replace(" ", "-") === entry.interest && ref.level.toLowerCase() === row)
     .map(({ title, idea }) => ({ title, idea }));
   const fixed = fixedFields(entry);
