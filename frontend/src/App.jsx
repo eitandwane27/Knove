@@ -1,87 +1,91 @@
-import { useEffect, useRef, useState } from "react";
+import RestartDialog from "./components/RestartDialog.jsx";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { toCssTiming, useMotionTokens } from "@animate-ui/react/utils/motion";
+import { animate } from "motion";
+import Lenis from "lenis";
+import "lenis/dist/lenis.css";
+import { useMotionAllowed } from "./landingMotion.js";
+import LandingHero from "./components/LandingHero.jsx";
+import { Wordmark, useIntro } from "./components/LandingIntro.jsx";
 import MyProfile from "./components/MyProfile.jsx";
 import ProjectBrief from "./components/ProjectBrief.jsx";
 import QuizForm from "./components/QuizForm.jsx";
-import QuizPathPicker from "./components/QuizPathPicker.jsx";
 import SaveProject from "./components/SaveProject.jsx";
-import { SKILLS } from "./quizOptions.js";
-import { CHOOSE_PATH, IDEA_STEP, PREFERENCES_STEP, PROFILE, quizRoute, resolveScreen } from "./routes.js";
+import { FlowButton } from "./components/FlowMotion.jsx";
+import { STEPS, firstMissingStep } from "./quizOptions.js";
+import { pilotEnabled } from "./pilot.js";
+import { answersMatch, historyFor, rememberResult, restoreSession } from "./quizSession.js";
+import { HOME, IDEA, PREFERENCES, PROFILE, resolveScreen, skillRoute } from "./routes.js";
 import { requestRecommendation } from "./services/recommendationApi.js";
 
 const STORAGE_KEY = "knove.quiz.v1";
-const STAGES = ["Skills", "Interests", "Project idea"];
-const EMPTY_SESSION = {
-  profile: { skills: {}, framework: "", challengePreference: "", interest: "", timeBudget: "" },
-  recommendation: null,
-  recommendationProfile: null,
-  recommendationSaved: false,
-  recentIdeas: [],
-  quizRoute: CHOOSE_PATH,
-};
-
-function restoreProfile({ skills, framework = "", challengePreference = "", interest, timeBudget }) {
-  return { skills, framework, challengePreference, interest, timeBudget };
-}
-
 function readSession() {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
-    if (saved?.profile?.skills) {
-      return {
-        profile: restoreProfile(saved.profile),
-        recommendation: saved.recommendation,
-        recommendationProfile: saved.recommendation ? restoreProfile(saved.recommendationProfile ?? saved.profile) : null,
-        recommendationSaved: saved.recommendationSaved === true,
-        recentIdeas: Array.isArray(saved.recentIdeas) ? saved.recentIdeas.slice(0, 3) : [],
-        quizRoute: saved.quizRoute ?? quizRoute(saved.path, saved.recommendation?.brief ? IDEA_STEP : saved.step),
-      };
-    }
+    return restoreSession(JSON.parse(sessionStorage.getItem(STORAGE_KEY)));
   } catch {
-    // Browser storage can be unavailable.
+    return restoreSession();
   }
-  return EMPTY_SESSION;
 }
 
 function readRoute() {
   return window.location.hash.slice(1);
 }
 
-function answersMatch(profile, previous) {
-  return profile.framework === previous.framework && profile.challengePreference === previous.challengePreference
-    && profile.interest === previous.interest && profile.timeBudget === previous.timeBudget
-    && SKILLS.every(({ id }) => profile.skills[id] === previous.skills[id]);
-}
-
 export default function App() {
   const [session, setSession] = useState(readSession);
   const [route, setRoute] = useState(readRoute);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
+  const noMatches = ["EXHAUSTED", "NO_FIT"].includes(error?.code);
   const pending = useRef(null);
   const main = useRef(null);
-  const restartDialog = useRef(null);
+  const [confirmRestart, setConfirmRestart] = useState(false);
   const screen = resolveScreen(route, session);
-  const { path, step, profile: inProfile, projectId, route: currentRoute } = screen;
-  const isLanding = currentRoute === CHOOSE_PATH;
-  const previousRoute = useRef(currentRoute);
+  const { profile: inProfile, projectId, route: currentRoute } = screen;
+  const isProfile = Boolean(inProfile);
+  const previousProfile = useRef(isProfile);
+  const isLanding = currentRoute === HOME;
+  const { phase, logo } = useIntro(isLanding);
+  const homeExit = useRef(null);
+  const [homeOpening, setHomeOpening] = useState(0);
+  const landingScroll = useRef(null);
+  const motionAllowed = useMotionAllowed();
+  const { transition, shift, spring } = useMotionTokens();
+  useLayoutEffect(() => {
+    const changed = previousProfile.current !== isProfile;
+    previousProfile.current = isProfile;
+    if (!changed || !motionAllowed || (isLanding && homeOpening)) return;
+    const { duration, easing } = toCssTiming(transition.panelIn);
+    const arrival = main.current.animate([{ opacity: 0.3 }, { opacity: 1 }], { duration, easing });
+    return () => arrival.cancel();
+  }, [isProfile, motionAllowed, homeOpening, isLanding, transition.panelIn]);
+  useLayoutEffect(() => {
+    if (!isLanding) setHomeOpening(0);
+    return () => {
+      homeExit.current?.cancel();
+      homeExit.current = null;
+    };
+  }, [currentRoute]);
+  const smoothLanding = isLanding && motionAllowed && (phase === "done" || phase === "skip");
+  useEffect(() => {
+    if (!smoothLanding) return;
+    const lenis = new Lenis({ autoRaf: true, duration: 1.2 });
+    landingScroll.current = lenis;
+    return () => {
+      lenis.destroy();
+      landingScroll.current = null;
+    };
+  }, [smoothLanding]);
+  const previousRoute = useRef(null);
   const finderRoute = inProfile ? resolveScreen("", session).route : currentRoute;
-  const ideaHref = session.recommendation && `#${quizRoute(path, IDEA_STEP)}`;
+  const ideaHref = session.recommendation && `#${IDEA}`;
   const previousIdea = Boolean(ideaHref) && !answersMatch(session.profile, session.recommendationProfile);
-  const stage = step === IDEA_STEP ? 2 : step === PREFERENCES_STEP ? 1 : 0;
-  const progress = (
-    <ol className="wrap flow-progress" aria-label="Quiz progress" role="list">
-      {STAGES.map((label, index) => (
-        <li key={label} aria-current={index === stage ? "step" : undefined} data-complete={index < stage || undefined}>
-          <span className="step-number" aria-hidden="true">{index + 1}</span>
-          {label}
-        </li>
-      ))}
-    </ol>
-  );
-
+  const remindToSave = pilotEnabled && previousIdea && !session.recommendationSaved;
+  const canRegenerate = session.profile.interest && session.profile.timeBudget && firstMissingStep(session.profile) === -1;
   useEffect(() => {
     function syncRoute() {
-      setRoute(readRoute());
+      const next = readRoute();
+      setRoute(next);
     }
     window.addEventListener("hashchange", syncRoute);
     return () => window.removeEventListener("hashchange", syncRoute);
@@ -98,15 +102,15 @@ export default function App() {
     if (!inProfile) {
       setSession(current => current.quizRoute === currentRoute ? current : { ...current, quizRoute: currentRoute });
     }
-    setError("");
-    if (previousRoute.current !== currentRoute) {
+    setError(null);
+    if (previousRoute.current !== currentRoute || currentRoute === IDEA) {
       previousRoute.current = currentRoute;
-      restartDialog.current.close();
-      main.current.querySelector("h1")?.focus({ preventScroll: true });
+      setConfirmRestart(false);
+      main.current.querySelector("h1:not([inert] h1)")?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }
     return () => pending.current?.abort();
-  }, [currentRoute, inProfile]);
+  }, [currentRoute, inProfile, session.recommendation]);
 
   useEffect(() => {
     try {
@@ -121,21 +125,44 @@ export default function App() {
     setRoute(nextRoute);
   }
 
-  function goHome(event) {
+  function goHome(event, fromLogo = false) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    navigate(CHOOSE_PATH);
+    if (homeExit.current) return;
+    const returning = fromLogo && motionAllowed && (phase === "skip" || phase === "done");
+    if (returning) {
+      animate(logo.current.querySelector("[data-character]"),
+        { rotate: [-10, 0], scale: [0.87, 1] }, spring.pop);
+    }
+    if (isLanding) {
+      if (returning && window.scrollY === 0) setHomeOpening(count => count + 1);
+      if (landingScroll.current) landingScroll.current.scrollTo(0);
+      else window.scrollTo(0, 0);
+      return;
+    }
+    if (!returning) return navigate(HOME);
+    const { duration, easing } = toCssTiming(transition.panelOut);
+    const exit = main.current.animate([
+      { opacity: 1, transform: "translateX(0)" },
+      { opacity: 0, transform: `translateX(${shift.step}px)` },
+    ], { duration, easing, fill: "forwards" });
+    homeExit.current = exit;
+    exit.onfinish = () => {
+      if (homeExit.current !== exit || readRoute() !== currentRoute) return;
+      setHomeOpening(1);
+      navigate(HOME);
+    };
   }
 
   function restartQuiz() {
-    restartDialog.current.close();
+    setConfirmRestart(false);
     pending.current?.abort();
-    setSession(EMPTY_SESSION);
-    navigate(CHOOSE_PATH);
+    setSession(restoreSession());
+    navigate(HOME);
   }
 
   function startOver() {
-    if (session.recommendation && !session.recommendationSaved) restartDialog.current.showModal();
+    if (session.recommendation && !session.recommendationSaved) setConfirmRestart(true);
     else restartQuiz();
   }
 
@@ -147,36 +174,27 @@ export default function App() {
 
   async function submit(event) {
     event.preventDefault();
-    if (pending.current) return;
+    if (pending.current || noMatches || !canRegenerate) return;
 
     const controller = new AbortController();
     pending.current = controller;
     setSubmitting(true);
-    setError("");
+    setError(null);
     const profile = session.profile;
-    const previousBrief = session.recommendation?.brief;
-    const recentIdeas = previousBrief
-      ? [`${previousBrief.title}\n${previousBrief.firstVersion}`, ...session.recentIdeas].slice(0, 3)
-      : session.recentIdeas;
+    const { recentIdeas, seen, usedFormats } = historyFor(session);
 
     try {
-      const recommendation = await requestRecommendation(profile, controller.signal, recentIdeas);
+      const recommendation = await requestRecommendation(profile, controller.signal, recentIdeas, seen, usedFormats);
       if (controller.signal.aborted || readRoute() !== currentRoute) return;
-      const nextRoute = quizRoute(path, IDEA_STEP);
-      setSession(current => ({
-        ...current,
-        recommendation,
-        recommendationProfile: profile,
-        recommendationSaved: false,
-        recentIdeas,
-        quizRoute: nextRoute,
-      }));
-      navigate(nextRoute);
+      setSession(current => current.profile === profile ? rememberResult(current, recommendation, recentIdeas) : current);
+      navigate(IDEA);
     } catch (error) {
-      if (!controller.signal.aborted && readRoute() === currentRoute) setError(error.message);
+      if (!controller.signal.aborted && readRoute() === currentRoute) setError(error);
     } finally {
-      pending.current = null;
-      setSubmitting(false);
+      if (pending.current === controller) {
+        pending.current = null;
+        setSubmitting(false);
+      }
     }
   }
 
@@ -186,63 +204,70 @@ export default function App() {
         event.preventDefault();
         main.current.focus();
       }}>Skip to content</a>
-      <header className="app-heading">
-        <div className="wrap app-heading-inner">
-          <a className="wordmark" href={`#${CHOOSE_PATH}`} onClick={goHome} aria-label="Knove home">
-            Kno<span>ve</span>
+      <header className="app-heading" data-intro={phase}>
+        <div className="app-heading-inner">
+          <a className="wordmark" href={`#${HOME}`} onClick={event => goHome(event, true)} aria-label="Knove home">
+            <Wordmark ref={logo} />
           </a>
           <nav className="app-nav" aria-label="Main navigation">
-            <a className="nav-button" href={`#${finderRoute}`} aria-current={inProfile ? undefined : "page"}>Project finder</a>
-            <a className="nav-button" href={`#${PROFILE}`} aria-current={inProfile ? (projectId ? "location" : "page") : undefined}>My profile</a>
+            <a className="nav-button" href={`#${finderRoute}`} onClick={isLanding ? goHome : undefined} aria-current={inProfile ? undefined : "page"}>Project finder</a>
+            <FlowButton asChild>
+              <a className="nav-button nav-profile" href={`#${PROFILE}`} aria-current={inProfile ? (projectId ? "location" : "page") : undefined}>My profile</a>
+            </FlowButton>
           </nav>
         </div>
       </header>
       <main id="main" className={isLanding ? "flow-main landing" : "flow-main"} ref={main} tabIndex={-1}>
-        {!inProfile && progress}
         {inProfile ? (
-          <MyProfile projectId={projectId} />
-        ) : step === IDEA_STEP ? (
+          <MyProfile projectId={projectId} finderRoute={finderRoute} />
+        ) : currentRoute === IDEA ? (
           <ProjectBrief
+            key={session.recommendation.brief.title}
+            profile={session.recommendationProfile}
             recommendation={session.recommendation}
             previous={previousIdea}
           >
             <SaveProject
+              remindToSave={remindToSave}
+              onAnother={canRegenerate && !noMatches ? submit : undefined}
+              generating={submitting}
+              generationError={error?.message}
               recommendation={session.recommendation}
               saved={session.recommendationSaved}
               onSaved={markRecommendationSaved}
               onStartOver={startOver}
-              editHref={`#${quizRoute(path, PREFERENCES_STEP)}`}
+              editHref={`#${PREFERENCES}`}
+              incomplete={!canRegenerate}
+              noMatches={noMatches}
             />
           </ProjectBrief>
-        ) : !path ? (
-          <QuizPathPicker onChoose={nextPath => navigate(quizRoute(nextPath, 0))} />
+        ) : isLanding ? (
+          <LandingHero phase={phase} landingScroll={landingScroll} opening={homeOpening} />
         ) : (
           <QuizForm
+            fromLanding={session.quizRoute === HOME}
+            remindToSave={remindToSave}
             profile={session.profile}
-            path={path}
-            step={step}
+            skillIndex={screen.skillIndex}
             ideaHref={ideaHref}
             previousIdea={previousIdea}
             onChange={profile => {
+              pending.current?.abort();
               setSession(current => ({ ...current, profile }));
-              setError("");
+              setError(null);
             }}
-            onStepChange={nextStep => navigate(quizRoute(path, nextStep))}
+            onContinue={() => navigate(screen.skillIndex === STEPS - 1 ? PREFERENCES : skillRoute(screen.skillIndex + 1))}
             onStartOver={startOver}
             onSubmit={submit}
             submitting={submitting}
-            error={error}
+            error={error?.message}
+            noMatches={noMatches}
           />
         )}
       </main>
-      <dialog ref={restartDialog} aria-labelledby="restart-title" aria-describedby="restart-description">
-        <h2 id="restart-title">Discard this project idea?</h2>
-        <p id="restart-description">Starting over will clear this idea and your quiz answers from this tab.</p>
-        <form className="quiz-actions restart-actions" method="dialog">
-          <button className="btn btn--secondary" type="submit">Keep my idea</button>
-          <button className="btn btn--primary" type="button" onClick={restartQuiz}>Start over</button>
-        </form>
-      </dialog>
+      {confirmRestart && (
+        <RestartDialog onDismiss={() => setConfirmRestart(false)} onRestart={restartQuiz} />
+      )}
     </>
   );
 }

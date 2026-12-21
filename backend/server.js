@@ -24,9 +24,12 @@ if (require.main === module) {
   }
 
   const port = Number(process.env.PORT || 3001);
-  createApp().listen(port, (error) => {
+  // On Windows a wildcard listener can coexist with a stale server at Vite's IPv4 target.
+  const host = process.env.NODE_ENV === "production" ? undefined : "127.0.0.1";
+  if (host === "127.0.0.1") require("./models/beginnerCatalog").enableLocalBeginnerCatalog();
+  createApp().listen(port, host, (error) => {
     if (error) throw error;
-    console.log(`Knove API listening on port ${port}`);
+    console.log(host ? `Knove API listening on http://${host}:${port}` : `Knove API listening on port ${port}`);
   });
 }
 

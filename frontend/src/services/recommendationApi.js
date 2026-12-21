@@ -1,10 +1,16 @@
-export async function requestRecommendation(profile, signal, recentIdeas = []) {
+export function rememberDirection(seen, { conceptId, directionId }) {
+  if (!conceptId || !directionId) return seen;
+  return [{ conceptId, directionId }, ...seen].slice(0, 32);
+}
+
+export async function requestRecommendation(profile, signal, recentIdeas = [], seen = [], usedFormats = []) {
   let response;
   try {
     response = await fetch("/api/recommend", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...profile, ...(recentIdeas.length && { recentIdeas }) }),
+      body: JSON.stringify({ ...profile, ...(recentIdeas.length && { recentIdeas }), ...(seen.length && { seen }),
+        ...(usedFormats.length && { usedFormats }) }),
       signal,
     });
   } catch {
@@ -13,7 +19,9 @@ export async function requestRecommendation(profile, signal, recentIdeas = []) {
 
   const result = await response.json().catch(() => null);
   if (!response.ok || !result?.brief) {
-    throw new Error(result?.error || "Could not generate a project idea. Try again.");
+    throw Object.assign(new Error(result?.error || "Could not generate a project idea. Try again."), {
+      code: result?.code,
+    });
   }
 
   return result;

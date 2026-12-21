@@ -1,0 +1,129 @@
+.landing {
+  isolation: isolate;
+  overflow: clip;
+  background: var(--sky-background) fixed;
+}
+
+.landing :is(.orbit-trails, .mobile-trails) { overflow: visible; }
+.landing .workbench {
+  bottom: -12px;
+  filter: drop-shadow(0 8px 0 #438fd21a);
+}
+
+.scene-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scene-layers { position: absolute; inset: -7vh 0; }
+.scene-sky, .scene-space, .scene-stars, .scene-clouds { position: absolute; inset: 0; }
+.scene-sky { background: radial-gradient(ellipse at 50% 56%, #f9feff 3%, #c6eaff 51%, #93ccff); }
+.scene-space {
+  background:
+    radial-gradient(ellipse at 52% 62%, #8689ec, transparent 57%),
+    linear-gradient(155deg, #333686, #505abe 46%, #9985e8 78%, #ffbcb8 112%);
+}
+.scene-stars { opacity: .72; }
+.scene-clouds { filter: drop-shadow(0 6px 0 #abd9ff88); }
+.scene-planet, .constellation { position: absolute; }
+.constellation { width: 16%; left: 5%; top: 28%; }
+.scene-planet.violet { width: 5%; top: 18%; left: 9%; color: #ac99ff; rotate: -25deg; }
+.scene-planet.coral { width: 6%; right: 8%; top: 60%; color: #ff9e72; rotate: 22deg; }
+.scene-space .violet { width: 19%; left: -5%; top: 62%; }
+.scene-space .coral { width: 10%; right: 5%; top: 23%; }
+
+.orbit-stage::before, .orbit-stage::after {
+  content: "";
+  position: absolute;
+  inset: 20% 13% 12%;
+  border-radius: 50%;
+  border: 2px dashed #589be064;
+  rotate: -9deg;
+  pointer-events: none;
+}
+.orbit-stage::after {
+  inset: 14% 3% 5%;
+  border: 1.5px solid #fff9;
+  rotate: 8deg;
+}
+
+.scene-reveal[data-scene="space"] {
+  ~ .landing-projects {
+    h2 { color: white; text-shadow: 0 2px 12px #25236699; }
+    .landing-glow { background: #d6bbff; }
+    .orbit-stage::before { border: 2px solid #ffffff70; }
+    .orbit-stage::after { border-color: #ffffff45; }
+  }
+  ~ .moon-footer {
+    background: linear-gradient(transparent, #d3eaff);
+  }
+}
+
+.scene-switch {
+  position: fixed;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  right: 22px;
+  z-index: 60;
+  display: flex;
+  padding: 5px;
+  border-radius: 40px;
+  background: #ffffffed;
+  box-shadow: 0 5px 22px #14306922, 0 1px 4px #14306917, inset 0 0 0 1px white;
+  backdrop-filter: blur(14px);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 5px auto 5px 5px;
+    width: calc(50% - 5px);
+    background: #cdeaff;
+    border-radius: 28px;
+    box-shadow: inset 0 0 0 1px #1858b416;
+  }
+  &[data-scene="space"]::before { transform: translateX(100%); background: #282960; }
+  button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 92px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: #47546b;
+    font: 600 15px var(--font-sans);
+    cursor: pointer;
+    border-radius: 30px;
+    padding: 0;
+  }
+  svg { width: 27px; height: 27px; }
+  button[aria-pressed="true"] { color: #123b72; }
+  &[data-scene="space"] button[aria-pressed="true"] { color: white; }
+  button:focus-visible { outline: 3px solid #137aea; outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) {
+    .scene-switch::before { transition: transform .32s cubic-bezier(.2,.85,.25,1), background-color .3s; }
+    .scene-switch svg, .scene-switch button { transition: transform .25s, color .25s; }
+    .scene-switch button:hover svg { transform: rotate(-10deg) scale(1.1); }
+    .landing-projects h2 { transition: color .35s; }
+  }
+}
+
+@media (max-width: 767px) {
+  .scene-switch {
+    bottom: max(12px, env(safe-area-inset-bottom));
+    right: 12px;
+    button { width: 80px; font-size: 14px; }
+    svg { width: 23px; }
+  }
+  .landing .moon-footer { padding-bottom: 80px; }
+  .landing .workbench { bottom: 38px; }
+  .landing .landing-copy { padding-bottom: 182px; }
+  .landing .project-grid { padding-top: 38px; }
+}

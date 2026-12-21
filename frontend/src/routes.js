@@ -1,34 +1,34 @@
-import { LEVELS, SKILLS } from "./quizOptions.js";
+import { STEPS, firstMissingStep } from "./quizOptions.js";
 
-export const CHOOSE_PATH = "/choose-path";
+export const HOME = "/";
+export const CHECKLIST = "/quiz/checklist";
+export const PREFERENCES = "/quiz/interests";
+export const TIME = "/quiz/time";
+export const IDEA = "/quiz/idea";
 export const PROFILE = "/profile";
-export const PREFERENCES_STEP = SKILLS.length;
-export const RECAP_STEP = PREFERENCES_STEP + 1;
-export const IDEA_STEP = RECAP_STEP + 1;
 
-const STEPS = { recap: RECAP_STEP, interests: PREFERENCES_STEP, idea: IDEA_STEP };
-
-export function quizRoute(path, step) {
-  if (!path) return CHOOSE_PATH;
-  const section = Object.keys(STEPS).find(name => STEPS[name] === step);
-  if (section) return `/quiz/${path}/${section}`;
-  return path === "guided" ? `/quiz/guided/${step + 1}` : "/quiz/checklist";
+export function skillRoute(index) {
+  return index === 0 ? CHECKLIST : CHECKLIST + "/" + (index + 1);
 }
 
-function readQuizRoute(route, { profile, recommendation }) {
-  if (route === CHOOSE_PATH) return { route };
-  const match = /^\/quiz\/(checklist|guided)(?:\/(recap|interests|idea|[1-6]))?$/.exec(route);
-  if (!match) return null;
+function quizScreen(route, { profile, recommendation }) {
+  // Keep links from the original two quiz paths usable.
+  if (route === HOME) return { route: HOME };
+  const section = route?.replace(/^\/quiz\/(guided|checklist)\//, "/quiz/");
+  if (section === IDEA && recommendation?.brief) return { route: IDEA };
 
-  const [, path, section] = match;
-  const step = Object.hasOwn(STEPS, section) ? STEPS[section] : path === "guided" ? Number(section) - 1 : 0;
-  if (quizRoute(path, step) !== route) return null;
-
-  const requiredSkills = path === "guided" ? step : step >= PREFERENCES_STEP ? SKILLS.length : 0;
-  if (!SKILLS.slice(0, requiredSkills).every(({ id }) => Object.hasOwn(LEVELS, profile.skills[id]))) return null;
-  if (step === IDEA_STEP && !recommendation?.brief) return null;
-
-  return { route, path, step };
+  const requested = Array.from({ length: STEPS }, (_, i) => skillRoute(i)).indexOf(route);
+  const missing = firstMissingStep(profile);
+  if (section === PREFERENCES || section === TIME) {
+    if (missing === -1) return { route: PREFERENCES };
+    return { route: skillRoute(missing), skillIndex: missing };
+  }
+  if (route === "/choose-path" || section?.startsWith("/quiz/")) {
+    const index = requested < 0 ? Math.max(0, missing) : requested;
+    const skillIndex = missing === -1 ? index : Math.min(index, missing);
+    return { route: skillRoute(skillIndex), skillIndex };
+  }
+  return null;
 }
 
 export function resolveScreen(route, session) {
@@ -42,7 +42,7 @@ export function resolveScreen(route, session) {
     }
   }
 
-  return readQuizRoute(route, session)
-    ?? readQuizRoute(session.quizRoute, session)
-    ?? { route: CHOOSE_PATH };
+  return quizScreen(route, session)
+    ?? quizScreen(session.quizRoute, session)
+    ?? { route: HOME };
 }

@@ -1,0 +1,259 @@
+/* Orbit adapted from Animate UI. See assets/landing/animate-ui-LICENSE.md. */
+html:has(.app-heading:is([data-intro="opening"], [data-intro="reveal"])) {
+  overflow: hidden;
+}
+#root {
+  .app-heading {
+    &[data-intro="opening"] {
+      pointer-events: none;
+      &::before, .app-nav { visibility: hidden; }
+    }
+    &:is([data-intro="reveal"], [data-intro="done"]) {
+      &::before, .app-nav { animation: show-copy .4s cubic-bezier(.23, 1, .32, 1); }
+    }
+  }
+  &:has(> main.landing) .btn {
+    min-height: 54px;
+    padding: 12px 28px;
+    font-size: 1.0625rem;
+    transition: background-color .2s ease, border-color .2s ease;
+  }
+  &:has(> main.landing) .btn--secondary {
+    background: var(--surface);
+    color: var(--action);
+    border-color: var(--line);
+    gap: 10px;
+    box-shadow: 0 2px 2px rgb(24 29 39 / 4%);
+  }
+  &:has(> main.landing) .btn--secondary::after {
+    content: "";
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    clip-path: polygon(44% 6%,56% 6%,56% 72%,81% 47%,90% 56%,50% 96%,10% 56%,19% 47%,44% 72%);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:has(> main.landing) .btn--secondary:hover { border-color: #92caff; }
+  }
+}
+
+.knove-logo {
+  display: block;
+  width: 95.2%;
+  pointer-events: none;
+}
+.knove-logo svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  transform-origin: center;
+}
+.knove-logo [data-character]:not([transform]) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.landing-copy {
+  position: relative;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  min-height: max(640px, 100svh);
+  padding: 152px 16px 122px;
+}
+.hero-content {
+  position: relative;
+  h1 {
+    font-size: clamp(2.625rem, 5.2vw, 4.875rem);
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  h1:focus { outline: none; }
+  h1 > span, p span { display: block; }
+  h1 > span + span { margin-top: .08em; }
+  p {
+    margin-top: 26px;
+    font-size: clamp(1.0625rem, 1.46vw, 1.3125rem);
+    color: var(--muted);
+    text-wrap: balance;
+  }
+}
+.hero-content[data-ready="false"] { visibility: hidden; }
+.launch-icon { width: 1.14em; vertical-align: -.21em; margin-inline: -.06em; }
+
+.hero-content h1 > .journey-line {
+  display: flex;
+  justify-content: center;
+  gap: .2em;
+  white-space: nowrap;
+}
+.journey-icons {
+  position: relative;
+  width: 1.08em;
+  > span { position: absolute; inset: 0; display: grid; place-items: center; }
+  > span:not(:nth-child(2)) { pointer-events: none; }
+  svg { width: 100%; overflow: visible; }
+  .orbit-planet { width: 112%; }
+  > span:last-child svg { width: 82%; }
+}
+.journey-word {
+  position: relative;
+  > span { display: block; inset: 0 auto auto 0; }
+}
+
+.hero-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.hero-sky > * { position: absolute; }
+.hero-sky > div > svg { display: block; width: 100%; }
+.mobile-trails { display: none; }
+.orbit-trails, .mobile-trails { inset: 0; width: 100%; height: 100%; }
+.planet { top: 16%; left: 5%; width: min(14%, 230px); }
+.satellite { top: 15%; right: 7%; width: min(12%, 215px); }
+.terminal { top: 52%; left: 11%; width: min(9%, 154px); }
+.controller { top: 51%; right: 10%; width: min(10%, 172px); }
+.workbench { inset: auto 0 0; margin: auto; width: clamp(124px, min(15vw, 22svh), 216px); }
+.bot-head { transform-origin: 119px 120px; }
+.bot-eyes { transform-origin: 119px 80px; }
+
+/* The wrappers handle entrance and hit testing. Only the artwork drifts. */
+@keyframes hero-float {
+  from { translate: 0 -3px; }
+  to { translate: 0 3px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) .hero-sky {
+    .planet { --drift: 3.6s -.8s; --tilt: 5deg; }
+    .satellite { --drift: 3.2s -4s; --tilt: -5deg; }
+    .terminal { --drift: 2.9s -3.5s; --tilt: -4deg; }
+    .controller { --drift: 3.4s -1.8s; --tilt: 4deg; }
+    > div:not(.workbench) > svg {
+      animation: hero-float var(--drift) ease-in-out infinite alternate;
+    }
+    &[data-floating="false"] > div > svg { animation-play-state: paused; }
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html:not([data-motion="off"]) {
+    .hero-sky > div { pointer-events: auto; }
+    .hero-sky > div > svg { pointer-events: none; }
+    .hero-sky > div:not(.workbench) > svg { transition: transform .3s ease-in-out; }
+    .hero-sky > div:not(.workbench):hover > svg { transform: translateY(-4px) rotate(var(--tilt)); }
+    .launch-icon { overflow: visible; }
+    .launch-icon > g { pointer-events: none; transition: translate .3s ease-in-out; }
+    .launch-icon:hover > g { translate: 4px -4px; }
+    .bot-head { transition: rotate .3s ease-in-out; }
+    .workbench:hover .bot-head { rotate: 6deg; }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-intro="done"] .hero-content {
+    animation: show-copy .6s cubic-bezier(.23, 1, .32, 1);
+  }
+}
+@keyframes show-copy { from { opacity: 0; } }
+
+.landing-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 36px;
+}
+.landing-end { margin-top: 0; padding: 64px 20px 20px; }
+.landing-projects { position: relative; padding-top: 32px; }
+.landing-projects:focus-visible {
+  outline: none;
+  h2 { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 2px; }
+}
+.landing-projects h2 { font-size: 3rem; line-height: 1; text-align: center; text-wrap: balance; }
+.landing-glow {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #acd9ff;
+  filter: blur(64px);
+  pointer-events: none;
+}
+
+.project-orbit { position: relative; height: 300vh; }
+.orbit-sticky {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  height: calc(100dvh - 80px);
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.orbit-stage {
+  position: relative;
+  flex: none;
+  h2 { position: absolute; inset: 40px 0 auto; }
+  .landing-glow, .orbit-mascot, .orbit-slot { position: absolute; top: 50%; left: 50%; }
+  .landing-glow { width: 480px; margin: -240px; }
+  .orbit-mascot {
+    z-index: 10;
+    width: 254px;
+    height: 254px;
+    margin: -127px;
+    filter: drop-shadow(0 12px 22px rgb(0 105 224 / 15%));
+  }
+  .orbit-mascot img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    /* Offset the scroll rotation so Mochi is upright at the View projects stop. */
+    rotate: -70deg;
+    animation: mochi-drift 10s linear infinite paused;
+  }
+  .orbit-slot { opacity: 0; }
+}
+.project-orbit[data-playing="true"] .orbit-mascot img { animation-play-state: running; }
+@keyframes mochi-drift {
+  0%, 100% { transform: translate(5px, -11px) rotate(0deg); }
+  12.5% { transform: translate(13px, -5px) rotate(3deg); }
+  25% { transform: translate(14px, 4px) rotate(4deg); }
+  37.5% { transform: translate(7px, 10px) rotate(3deg); }
+  50% { transform: translate(-5px, 11px) rotate(0deg); }
+  62.5% { transform: translate(-13px, 5px) rotate(-3deg); }
+  75% { transform: translate(-14px, -4px) rotate(-4deg); }
+  87.5% { transform: translate(-7px, -10px) rotate(-3deg); }
+}
+.project-grid {
+  margin-inline: auto;
+  max-width: 1000px;
+  padding: 108px 20px 0;
+  > div { margin-top: 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+}
+@media (width < 900px) {
+  .terminal { left: 5%; width: 11%; }
+  .controller { right: 5%; width: 12%; }
+}
+@media (width < 768px) {
+  #root {
+    &:has(> main.landing) .btn { padding: 10px clamp(12px, 4vw, 22px); min-height: 48px; font-size: clamp(.875rem, 3.8vw, 1rem); }
+    &:has(> main.landing) .btn--secondary { gap: 6px; }
+  }
+  .landing-copy { min-height: max(660px, 100svh); padding: 178px 12px 158px; }
+  .hero-content h1 { font-size: clamp(1.8125rem, 8.8vw, 2.875rem); }
+  .hero-content p { max-width: 24rem; margin: 22px auto 0; font-size: 1rem; padding-inline: 8px; }
+  .hero-content p span { display: inline; }
+  .landing-actions { margin-top: 26px; gap: 9px; }
+  .landing-end { margin-top: 0; }
+  .planet { width: min(26%, 130px); top: 15%; left: 5%; }
+  .satellite { width: min(23%, 112px); top: 14%; right: 6%; }
+  .controller { top: auto; bottom: 14%; right: 7%; width: min(18%, 92px); }
+  .terminal { top: auto; bottom: 14%; left: 7%; width: min(16%, 82px); }
+  .orbit-trails { display: none; }
+  .mobile-trails { display: block; }
+  .workbench { width: min(32vw, 136px); }
+  .project-grid > div { grid-template-columns: minmax(0, 1fr); max-width: 420px; margin-inline: auto; }
+  .project-grid h2 { font-size: 1.875rem; line-height: 1.2; }
+}
+@media (width < 360px) {
+  #root:has(> main.landing) .btn--secondary::after { display: none; }
+}

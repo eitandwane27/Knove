@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Knove · Beginner project library</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#f1f5fa;color:#102440;font:16px/1.5 "Segoe UI",sans-serif;max-width:1280px;padding:32px 4%}header,nav,footer,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.line{justify-content:space-between}strong,a{color:#1459bb}strong{font-size:23px;letter-spacing:-1px}h1{font-size:clamp(32px,5vw,58px);letter-spacing:-.05em;margin:28px 0 0;line-height:1.1}p{margin:12px 0}details{margin:16px 0}summary,button,select{cursor:pointer}button,select,input{font:inherit;font-size:14px;border:1px solid #c4d2e3;background:white;padding:9px 12px;border-radius:9px;color:inherit}button:hover,select:hover{border-color:#185fce}button[aria-pressed=true],#save{color:white;background:#154fc0;border-color:#154fc0}nav{padding:16px 0;border-top:1px solid #cad6e4}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:16px}article{display:flex;flex-direction:column;padding:21px;background:white;border:1px solid #dae4ee;border-radius:16px;min-width:0}small,.line{font-size:13px;font-weight:600;color:#516783}b{color:#08785d}h2{font-size:23px;letter-spacing:-.035em;line-height:1.17;margin:18px 0 0}aside{background:#f0f5fc;padding:12px;border-radius:8px;font-size:14px;margin-bottom:15px}a{font-size:14px;align-self:flex-start;margin-top:auto}footer{margin:18px 0 10px;gap:6px}footer button{flex:1}#count{margin-bottom:14px}#search{flex:1;min-width:155px}article input{width:100%}#status{font-size:14px}summary{font-weight:600}nav>*{max-width:100%}
+</style>
+<header><strong>Knove / Research</strong><span id="status"></span><button id="save">Export review ↓</button></header>
+<h1>Beginner project library</h1>
+<p>All 40 references are approved for inspiration. Each source inspired a smaller project with fictional sample data. You can revise your selections below.</p>
+<details><summary>How to review</summary>
+<p><b>Guided</b> uses a heading and two lines. <b>Page</b> uses responsive HTML and CSS. <b>Click</b> switches among fixed examples. <b>Update</b> changes a value or computes a result with JavaScript.</p>
+<p>Picks add a distinctive outcome or a useful teaching example. Similar ideas resemble existing Knove projects. Consider whether the learner builds something different. Some sources are advanced apps or offline activities. Review the small adaptation described here. The links are for inspiration, with no code or assets included.</p>
+<p>Click the selected decision again to undo it. Notes and choices stay in this browser when local storage is available. Export downloads all entries as JSON, including your decisions and notes. Nothing is sent to the engine.</p></details>
+<nav>
+<select aria-label="Category" id="cat"><option value="">Both categories</option><option>Fitness</option><option>Personal Finance</option></select>
+<select aria-label="Skill" id="level"><option value="">All levels</option><option>Guided</option><option>Page</option><option>Click</option><option>Update</option></select>
+<select aria-label="Collection" id="group"><option value="">All ideas</option><option value="Pick">12 picks</option><option value="Similar">Similar to catalog</option><option value="fresh">Hide similar</option></select>
+<select aria-label="Decision" id="filter"><option value="">All decisions</option><option>Unreviewed</option><option>Keep</option><option>Revise</option><option>Skip</option></select>
+<input id="search" type="search" placeholder="Search ideas or sources" aria-label="Search">
+</nav>
+<div class="line" id="count" aria-live="polite"></div><main></main>
+<template id="card"><article><div class="line"><small></small><b></b></div><h2></h2><p></p><aside></aside><a target="_blank" rel="noopener noreferrer"></a><footer><button>Keep</button><button>Revise</button><button>Skip</button></footer><input placeholder="Add a review note"></article></template>
+<script>
+const ideas=[
+ {
+  "id": "F01",
+  "category": "Fitness",
+  "level": "Guided",
+  "title": "Finish line slip",
+  "idea": "A first-time racer wants a keepsake. Set the finish time in large type above the event name.",
+  "demo": "River 5K / 32:14 / Saturday fun run",
+  "source": "Race results",
+  "url": "https://github.com/johnbhall/race_results",
+  "tag": "Pick"
+ },
+ {
+  "id": "F02",
+  "category": "Fitness",
+  "level": "Guided",
+  "title": "Walking club milestone",
+  "idea": "Show a fictional club’s progress toward a shared distance with a bold fraction and a caption.",
+  "demo": "Park loop / 18 of 25 km / Saturday group",
+  "source": "Activity rings",
+  "url": "https://penducoder.com/designs/fitness-activity-rings",
+  "tag": ""
+ },
+ {
+  "id": "F03",
+  "category": "Fitness",
+  "level": "Guided",
+  "title": "Class door sign",
+  "idea": "A late arrival needs the right room at a glance. Put the studio above the class time.",
+  "demo": "Dance basics / Studio B / Starts at 6 PM",
+  "source": "Gym class schedule",
+  "url": "https://github.com/MrAshleyOsborne/localgymclasses",
+  "tag": "Similar"
+ },
+ {
+  "id": "F04",
+  "category": "Fitness",
+  "level": "Guided",
+  "title": "Today’s challenge",
+  "idea": "Make a notice for a club challenge with the current day and a short theme.",
+  "demo": "Day 4 / Balance / Weekday series",
+  "source": "Workout challenge",
+  "url": "https://github.com/nllong/workout-challenge",
+  "tag": ""
+ },
+ {
+  "id": "F05",
+  "category": "Fitness",
+  "level": "Guided",
+  "title": "Poolside clock card",
+  "idea": "A spectator needs to know when the next heat starts. Emphasize the start time over the lane range.",
+  "demo": "Heat B / 10:15 AM / Lanes 3–6",
+  "source": "Pool pace clock",
+  "url": "https://github.com/rak3rman/particle-pace-clock",
+  "tag": "Adapt"
+ },
+ {
+  "id": "F06",
+  "category": "Fitness",
+  "level": "Page",
+  "title": "Trail packing sheet",
+  "idea": "Group a fictional walking club’s shared gear by who brings it. Stack the columns on a phone.",
+  "demo": "Mia brings the map. Jo brings the picnic blanket.",
+  "source": "REI hiking checklist",
+  "url": "https://www.rei.com/learn/expert-advice/day-hiking-checklist.html",
+  "tag": "Pick"
+ },
+ {
+  "id": "F07",
+  "category": "Fitness",
+  "level": "Page",
+  "title": "First visit guide",
+  "idea": "Help a visitor find reception and the changing rooms with two landmark cards.",
+  "demo": "Blue door for reception, stairs for lockers.",
+  "source": "Fitness site template",
+  "url": "https://github.com/8bsite/fitness-website-template",
+  "tag": ""
+ },
+ {
+  "id": "F08",
+  "category": "Fitness",
+  "level": "Page",
+  "title": "Club awards wall",
+  "idea": "Make a gallery of fictional achievement badges with the reason each was earned.",
+  "demo": "First outing, rainy day finisher, team volunteer.",
+  "source": "Educative fitness dashboard",
+  "url": "https://www.educative.io/projects/build-a-fitness-app-dashboard-using-html-and-css",
+  "tag": ""
+ },
+ {
+  "id": "F09",
+  "category": "Fitness",
+  "level": "Page",
+  "title": "Race split wristband",
+  "idea": "Turn sample checkpoint times into a narrow strip a runner can print. Keep times aligned.",
+  "demo": "At 2 km show 12:00 and at 4 km show 24:00.",
+  "source": "Race pace calculator",
+  "url": "https://github.com/johnjdavisiv/race-pace",
+  "tag": "Pick"
+ },
+ {
+  "id": "F10",
+  "category": "Fitness",
+  "level": "Page",
+  "title": "Studio week poster",
+  "idea": "Lay out class names and days for a phone screen and a noticeboard.",
+  "demo": "Monday yoga and Wednesday dance appear in day order.",
+  "source": "Workout routine planner",
+  "url": "https://github.com/Dhanya-15/Workout-routine-webpage",
+  "tag": "Similar"
+ },
+ {
+  "id": "F11",
+  "category": "Fitness",
+  "level": "Click",
+  "title": "Suit to movement",
+  "idea": "Give each suit a fictional club activity. Pick a card suit to reveal its matching activity.",
+  "demo": "Hearts reveals dancing. Clubs reveals walking.",
+  "source": "Muscle Deck",
+  "url": "https://github.com/renderGUI/muscle-deck",
+  "tag": "Pick"
+ },
+ {
+  "id": "F12",
+  "category": "Fitness",
+  "level": "Click",
+  "title": "Pose gallery switcher",
+  "idea": "Let a learner browse a tiny illustrated glossary by category using text and simple shapes.",
+  "demo": "Choose seated to reveal a seated pose name and sketch.",
+  "source": "Yoga Roulette",
+  "url": "https://github.com/bchrist110/YogaRoulette",
+  "tag": ""
+ },
+ {
+  "id": "F13",
+  "category": "Fitness",
+  "level": "Click",
+  "title": "Race photo contact sheet",
+  "idea": "Pick a fictional bib number and reveal its matching sample illustration. Use three local images.",
+  "demo": "Choose bib 17 to reveal the bridge photo.",
+  "source": "Runner’s High",
+  "url": "https://github.com/jason-vasilev/runners-high",
+  "tag": "Adapt"
+ },
+ {
+  "id": "F14",
+  "category": "Fitness",
+  "level": "Click",
+  "title": "Desk break selector",
+  "idea": "Pick an illustrated break card to see a static caption. No timer or notifications.",
+  "demo": "Choose the window icon to reveal a view outdoors.",
+  "source": "Stretch Daily",
+  "url": "https://github.com/anubhavitis/stretch-daily",
+  "tag": ""
+ },
+ {
+  "id": "F15",
+  "category": "Fitness",
+  "level": "Click",
+  "title": "Interval preview",
+  "idea": "Show the structure of a preset session before it begins. Use labeled colored blocks.",
+  "demo": "Switch from 20/10 to 30/30 and see equal blocks.",
+  "source": "Simple interval timer",
+  "url": "https://github.com/ubernaut/simple_interval_timer",
+  "tag": ""
+ },
+ {
+  "id": "F16",
+  "category": "Fitness",
+  "level": "Update",
+  "title": "Relay scoreboard",
+  "idea": "Tap a team whenever its runner finishes a lap. Show both totals and a tie state.",
+  "demo": "Blue scores, then Gold scores. Both show 1.",
+  "source": "Scrimba scoreboard project",
+  "url": "https://github.com/MrFranksJr/basketball-counter",
+  "tag": "Pick"
+ },
+ {
+  "id": "F17",
+  "category": "Fitness",
+  "level": "Update",
+  "title": "Bike gear explorer",
+  "idea": "Enter front and rear tooth counts to see their ratio. Reject a zero rear count.",
+  "demo": "42 teeth divided by 21 gives 2.0.",
+  "source": "Fixie Gears",
+  "url": "https://github.com/chowjiaming/fixie-gears",
+  "tag": "Adapt"
+ },
+ {
+  "id": "F18",
+  "category": "Fitness",
+  "level": "Update",
+  "title": "Finish time estimator",
+  "idea": "Enter minutes per kilometre for a fixed 5 km route. Show the predicted total in minutes.",
+  "demo": "A pace of 7 minutes gives 35 minutes.",
+  "source": "MileTime",
+  "url": "https://github.com/jkingsman/MileTime.me",
+  "tag": ""
+ },
+ {
+  "id": "F19",
+  "category": "Fitness",
+  "level": "Update",
+  "title": "Pool length counter",
+  "idea": "Convert a swim distance into lengths for a selected pool. Explain partial lengths clearly.",
+  "demo": "150 m in a 25 m pool gives 6 lengths.",
+  "source": "Swim time converter",
+  "url": "https://github.com/paulcull/asa-swim-time-converter",
+  "tag": "Adapt"
+ },
+ {
+  "id": "F20",
+  "category": "Fitness",
+  "level": "Update",
+  "title": "Set tally",
+  "idea": "Tap to record each completed set in a sample session. Freeze the count at the target.",
+  "demo": "At 3 of 3 the counter reads Complete.",
+  "source": "RepCounter",
+  "url": "https://github.com/dankostiuk/rep-counter",
+  "tag": "Similar"
+ },
+ {
+  "id": "P01",
+  "category": "Personal Finance",
+  "level": "Guided",
+  "title": "Receipt spotlight",
+  "idea": "A shopper needs to find the final total quickly. Put it above the shop name in receipt typography.",
+  "demo": "Saturday market / ₱184 total / Stall 7",
+  "source": "CodePen receipt",
+  "url": "https://codepen.io/Lubna/pen/yLagaoZ",
+  "tag": "Pick"
+ },
+ {
+  "id": "P02",
+  "category": "Personal Finance",
+  "level": "Guided",
+  "title": "Membership price tag",
+  "idea": "Clarify what a fictional pass costs and how long it lasts in a small pricing panel.",
+  "demo": "Art club / ₱250 / Valid for 30 days",
+  "source": "Single price grid",
+  "url": "https://www.frontendmentor.io/challenges/single-price-grid-component-5ce41129d0ff452fec5abbbc",
+  "tag": ""
+ },
+ {
+  "id": "P03",
+  "category": "Personal Finance",
+  "level": "Guided",
+  "title": "Order pickup slip",
+  "idea": "Show the remaining amount to bring when collecting an order that has a deposit.",
+  "demo": "School hoodie / ₱300 due / Deposit paid",
+  "source": "Order summary",
+  "url": "https://www.frontendmentor.io/challenges/order-summary-component-QlPmajDUj",
+  "tag": "Pick"
+ },
+ {
+  "id": "P04",
+  "category": "Personal Finance",
+  "level": "Guided",
+  "title": "Savings stamp card",
+  "idea": "Celebrate a fictional milestone with the saved amount and the goal label.",
+  "demo": "New headphones / ₱800 saved / ₱1,200 goal",
+  "source": "Finlit challenges",
+  "url": "https://github.com/ashwin-23107/finlit",
+  "tag": "Similar"
+ },
+ {
+  "id": "P05",
+  "category": "Personal Finance",
+  "level": "Guided",
+  "title": "Renewal notice",
+  "idea": "Give a sample subscription its own reminder card with the amount and next date.",
+  "demo": "Music plan / ₱99 / Renews May 8",
+  "source": "SpendViz",
+  "url": "https://github.com/Shivansh-Pandey/SpendViz",
+  "tag": "Similar"
+ },
+ {
+  "id": "P06",
+  "category": "Personal Finance",
+  "level": "Page",
+  "title": "Spending skyline",
+  "idea": "Use seven CSS bars with visible amounts to show which day had the highest sample spending.",
+  "demo": "Friday reaches ₱250. Other days stay below ₱200.",
+  "source": "Expenses chart",
+  "url": "https://www.frontendmentor.io/challenges/expenses-chart-component-e7yJBUdjwt",
+  "tag": "Pick"
+ },
+ {
+  "id": "P07",
+  "category": "Personal Finance",
+  "level": "Page",
+  "title": "Secondhand bike comparison",
+  "idea": "Compare two sample listings including repair costs. Align like costs side by side and show the totals.",
+  "demo": "Bike A costs ₱2,000 plus ₱500 repairs. Bike B costs ₱2,300 ready to ride.",
+  "source": "CFPB comparison shopping",
+  "url": "https://files.consumerfinance.gov/f/documents/cfpb_building_block_activities_practicing-comparison-shopping_guide.pdf#page=3",
+  "tag": "Adapt"
+ },
+ {
+  "id": "P08",
+  "category": "Personal Finance",
+  "level": "Page",
+  "title": "Day trip cost map",
+  "idea": "Show sample expenses in journey order so friends can see where cash is needed.",
+  "demo": "Bus ₱50, entry ₱80, lunch ₱120, return ₱50.",
+  "source": "Easy Itinerary",
+  "url": "https://github.com/Dobidop/easyItinerary",
+  "tag": "Similar"
+ },
+ {
+  "id": "P09",
+  "category": "Personal Finance",
+  "level": "Page",
+  "title": "Payday envelopes",
+  "idea": "Display a fictional pay split as three labeled envelopes. Preserve the amount labels on mobile.",
+  "demo": "₱1,000 split into ₱500, ₱300 and ₱200.",
+  "source": "MoneyVerse",
+  "url": "https://github.com/smitibdg/MoneyVerse_Website",
+  "tag": "Similar"
+ },
+ {
+  "id": "P10",
+  "category": "Personal Finance",
+  "level": "Page",
+  "title": "Refund breakdown",
+  "idea": "Lay out an original receipt and a partial refund with clear plus and minus signs.",
+  "demo": "Paid ₱600, returned ₱150, final cost ₱450.",
+  "source": "CodePen email receipt",
+  "url": "https://codepen.io/ton-jiropas/pen/wvBKxqX",
+  "tag": "Pick"
+ },
+ {
+  "id": "P11",
+  "category": "Personal Finance",
+  "level": "Click",
+  "title": "Need or want stories",
+  "idea": "Explore how the same purchase changes meaning for two fictional people. Switch the story to reveal context.",
+  "demo": "A bus pass for work versus a sightseeing trip.",
+  "source": "FinanceGame",
+  "url": "https://github.com/ayazhankadessova/FinanceGame",
+  "tag": "Pick"
+ },
+ {
+  "id": "P12",
+  "category": "Personal Finance",
+  "level": "Click",
+  "title": "Festival budget fork",
+  "idea": "Choose between two plans for a fictional fair and reveal a prewritten consequence.",
+  "demo": "Bring snacks and keep the ride ticket, or buy lunch and skip the ride.",
+  "source": "NGPF Money Magic",
+  "url": "https://www.ngpf.org/blog/best-of/best-of-2025-most-played-arcade-games/",
+  "tag": "Adapt"
+ },
+ {
+  "id": "P13",
+  "category": "Personal Finance",
+  "level": "Click",
+  "title": "Plan switch preview",
+  "idea": "Switch between preset usage levels to see the matching sample price and allowance.",
+  "demo": "Small shows 2 GB for ₱99. Large shows 8 GB for ₱249.",
+  "source": "Interactive pricing",
+  "url": "https://www.frontendmentor.io/challenges/interactive-pricing-component-t0m8PIyY8",
+  "tag": "Similar"
+ },
+ {
+  "id": "P14",
+  "category": "Personal Finance",
+  "level": "Click",
+  "title": "Surprise expense reveal",
+  "idea": "Pick a story card to reveal an unexpected cost and the fictional character’s tradeoff.",
+  "demo": "Broken headphones reveals a repair cost and a postponed outing.",
+  "source": "MoneySmarts",
+  "url": "https://github.com/sfwrprogclass/MoneySmarts",
+  "tag": ""
+ },
+ {
+  "id": "P15",
+  "category": "Personal Finance",
+  "level": "Click",
+  "title": "Travel budget filter",
+  "idea": "Choose a spending bracket to reveal sample day trips in that bracket.",
+  "demo": "Under ₱500 reveals a museum trip and hides a resort trip.",
+  "source": "Roam Travel",
+  "url": "https://github.com/smadhu6364-beep/roam-travel",
+  "tag": ""
+ },
+ {
+  "id": "P16",
+  "category": "Personal Finance",
+  "level": "Update",
+  "title": "Shelf price showdown",
+  "idea": "Compare two packs by cost per 100 g and identify which costs less at checkout. Reject zero weight.",
+  "demo": "₱60 for 200 g beats ₱40 for 100 g per gram, but costs more upfront.",
+  "source": "Unit price checker",
+  "url": "https://github.com/garytalbot/unit-price-checker",
+  "tag": "Pick"
+ },
+ {
+  "id": "P17",
+  "category": "Personal Finance",
+  "level": "Update",
+  "title": "Coupon face-off",
+  "idea": "Enter a basket amount to compare a fixed discount with a percentage discount. Handle ties.",
+  "demo": "At ₱500, 10% off and ₱50 off tie.",
+  "source": "Shopping calculators",
+  "url": "https://github.com/mujtaba110/uk-shopping-calculators",
+  "tag": "Pick"
+ },
+ {
+  "id": "P18",
+  "category": "Personal Finance",
+  "level": "Update",
+  "title": "Market change check",
+  "idea": "Enter cash handed over for a sample purchase. Show change or the shortfall.",
+  "demo": "₱200 for a ₱168 purchase returns ₱32.",
+  "source": "freeCodeCamp cash register solution",
+  "url": "https://gist.github.com/vxern/ecfbf489aa3588c9ebe3ca5dfe058d18",
+  "tag": ""
+ },
+ {
+  "id": "P19",
+  "category": "Personal Finance",
+  "level": "Update",
+  "title": "Souvenir converter",
+  "idea": "Use a clearly labeled fictional exchange rate to convert an item price. Keep it offline.",
+  "demo": "At 3 sample pesos per token, 12 tokens cost ₱36.",
+  "source": "Currency converter",
+  "url": "https://github.com/JescapsAntwi/currency-converter",
+  "tag": ""
+ },
+ {
+  "id": "P20",
+  "category": "Personal Finance",
+  "level": "Update",
+  "title": "Cafe bill split",
+  "idea": "Enter a bill and group size. Show each share and explain any extra centavo.",
+  "demo": "₱100 among three gives ₱33.34, ₱33.33 and ₱33.33.",
+  "source": "Tip calculator solution",
+  "url": "https://github.com/devronel/fem-tip-calculator",
+  "tag": "Similar"
+ }
+];
+const $=s=>document.querySelector(s),key="knove-review-approved-v1";
+let review={};
+try {review=JSON.parse(localStorage.getItem(key)||'{}')} catch {}
+let previous={};
+try {previous=JSON.parse(localStorage.getItem('knove-review-v1')||'{}')} catch {}
+for(const {id} of ideas) review[id]??={decision:'Keep',note:previous[id]?.note||''};
+function persist(){
+ try {localStorage.setItem(key,JSON.stringify(review));$('#status').textContent='Saved in this browser'}
+ catch {$('#status').textContent='Storage unavailable. Export before closing.'}
+}
+function render(){
+ const visible=ideas.filter(r=>
+  (!$('#cat').value||r.category===$('#cat').value)&&(!$('#level').value||r.level===$('#level').value)&&
+  (!$('#group').value||($('#group').value==='fresh'?r.tag!=='Similar':r.tag===$('#group').value))&&
+  (!$('#filter').value||(review[r.id]?.decision||'Unreviewed')===$('#filter').value)&&
+  Object.values(r).join(' ').toLowerCase().includes($('#search').value.trim().toLowerCase()));
+ const total=d=>ideas.filter(r=>review[r.id]?.decision===d).length;
+ $('#count').textContent=visible.length+' shown  ·  '+total('Keep')+' kept  ·  '+total('Revise')+' to revise  ·  '+total('Skip')+' skipped';
+ $('main').replaceChildren();
+ for(const r of visible){
+  const el=$('#card').content.firstElementChild.cloneNode(true),q=s=>el.querySelector(s),item=review[r.id]??={};
+  q('small').textContent=[r.id,r.category,r.level].join(' · ');
+  q('b').textContent=r.tag==='Pick'?'★ Pick':r.tag==='Similar'?'Similar':'';
+  q('h2').textContent=r.title;q('p').textContent=r.idea;q('aside').textContent=r.demo;
+  q('a').href=r.url;q('a').textContent=r.source+' ↗';
+  q('input').value=item.note||'';q('input').setAttribute('aria-label','Notes for '+r.title);
+  q('input').oninput=e=>{item.note=e.target.value;persist()};
+  for(const btn of el.querySelectorAll('button')){
+   btn.setAttribute('aria-pressed',item.decision===btn.textContent);
+   btn.onclick=()=>{item.decision=item.decision===btn.textContent?'':btn.textContent;persist();render()};
+  }
+  $('main').append(el)
+ }
+}
+$('nav').oninput=render;
+$('#save').onclick=()=>{
+ const rows=ideas.map(r=>({...r,decision:review[r.id]?.decision||'Unreviewed',note:review[r.id]?.note||''}));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));a.download='knove-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+render()
+</script></html>

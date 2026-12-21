@@ -10,23 +10,24 @@ const FIELD_LIMITS = {
   portfolioProof: 260,
 };
 
-function validateBrief(input) {
-  const hasFirstTask = input?.firstTask !== undefined;
-  const hasDemoTarget = input?.demoTarget !== undefined;
-  if (hasFirstTask !== hasDemoTarget) return null;
-
+function checkBrief(input, { generated = false } = {}) {
+  // Older saved briefs can omit the scenario and the entire task/demo pair.
+  const needsDemo = generated || input?.firstTask !== undefined || input?.demoTarget !== undefined;
   const brief = {};
   for (const [key, limit] of Object.entries(FIELD_LIMITS)) {
     const field = input?.[key];
-    if ((key === "realLifeExample" || key === "portfolioProof") && field === undefined) continue;
-    if (!hasFirstTask && (key === "firstTask" || key === "demoTarget")) continue;
+    if ((key === "portfolioProof" || (!generated && key === "realLifeExample")) && field === undefined) continue;
+    if (!needsDemo && (key === "firstTask" || key === "demoTarget")) continue;
     const value = typeof field === "string" ? field.trim() : "";
-    if (!value || value.length > limit) {
-      return null;
-    }
+    if (!value) return { error: key + " must be a nonempty string" };
+    if (value.length > limit) return { error: `${key} has ${value.length} characters (max ${limit})` };
     brief[key] = value;
   }
-  return brief;
+  return { brief };
+}
+
+function validateBrief(input) {
+  return checkBrief(input).brief ?? null;
 }
 
 function normalizeIdeaText(text) {
@@ -44,4 +45,4 @@ function recentIdeaIndex(brief, recentKeys) {
   ));
 }
 
-module.exports = { validateBrief, ideaKey, recentIdeaIndex };
+module.exports = { validateBrief, checkBrief, ideaKey, recentIdeaIndex };

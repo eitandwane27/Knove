@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { before, after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createServer } from "vite";
+
+let server, QuizForm;
+before(async () => {
+  server = await createServer({
+    root: fileURLToPath(new URL("../", import.meta.url)),
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null }, appType: "custom",
+  });
+  QuizForm = (await server.ssrLoadModule("/src/components/QuizForm.jsx")).default;
+});
+after(() => server.close());
+
+const profile = {
+  level: "beginner", interest: "fitness", timeBudget: "weekend", framework: "none",
+  skills: { buildWebPage: "independent", addInteractivity: "new", updateData: "with-help" },
+};
+const render = props => renderToStaticMarkup(createElement(QuizForm, { profile, ...props }));
+
+test("restored choices show the check without replaying a burst or waking a locked card", () => {
+  const level = render({ skillIndex: 0 });
+  assert.equal(level.match(/class="quiz-check"/g)?.length, 1);
+  assert.equal(level.match(/disabled=""/g)?.length, 2);
+  assert.doesNotMatch(level, /quiz-sparks|data-reacting/);
+  assert.equal(render({ skillIndex: 1 }).match(/class="quiz-check"/g)?.length, 3);
+});
+
+test("the final action announces pending, then exposes an inline retry on failure", () => {
+  const pending = render({ submitting: true });
+  assert.match(pending, /aria-busy="true"/);
+  assert.match(pending, /role="status">Getting your project idea…/);
+  assert.ok(pending.includes('class="quiz-loading"'));
+  const retry = render({ error: "Try again." });
+  assert.match(retry, /role="alert"[^>]*>Try again\./);
+  assert.doesNotMatch(retry, /quiz-loading|type="submit"[^>]* disabled/);
+  assert.match(retry, /See a project idea/);
+});
+
+test("each restored step has one labeled form and a decorative progress rocket", () => {
+  for (const [i, skillIndex] of [0, 1, 2, 3, undefined].entries()) {
+    const html = render({ skillIndex });
+    assert.equal(html.match(/<form\b/g)?.length, 1);
+    assert.ok(html.includes('aria-labelledby="quiz-heading"'));
+    assert.equal(html.match(/id="quiz-heading"/g)?.length, 1);
+    assert.ok(html.includes(`Step ${i + 1} of 5`));
+    assert.equal(html.match(/class="skill-progress"/g)?.length, 1);
+    assert.ok(html.includes('class="launch-icon"'), "rocket missing at step " + (i + 1));
+    assert.doesNotMatch(html, /<form[^>]*(?:opacity:0|inert)|<h1[^>]*opacity:0/);
+    assert.equal(html.match(/ checked=""/g)?.length, i === 4 ? 2 : 1);
+  }
+});

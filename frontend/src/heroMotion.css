@@ -1,0 +1,131 @@
+.hero-sky :is(.coding-bot, .orbit-planet, .orbit-satellite) { overflow: visible; }
+.dish { transform-origin: 99px 43px; transform: rotate(-48deg); }
+.gamepad { transform-origin: 80px 66px; transform: rotate(-16deg); }
+.sky-sparks { inset: 0; opacity: .8; }
+@media (max-width: 900px) {
+  .sky-sparks > svg { display: none; }
+  .sky-sparks > svg:nth-child(2), .sky-sparks > svg:nth-child(3) {
+    display: block;
+    transform: translateY(-8%);
+  }
+}
+
+/* One shared timeline. Each 4% is a second, including the rests between cues. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) .hero-sky {
+    --scene: 25s ease-in-out infinite;
+    .dish { animation: scan-sky var(--scene); }
+    .beacon { animation: beacon-light var(--scene); }
+    .dish-signal { animation: send-signal var(--scene); transform-origin: 99px -3px; }
+    .bot-head { animation: mochi-react var(--scene); }
+    .bot-eyes { animation: mochi-look var(--scene); }
+    .bot-antenna { animation: antenna-spring var(--scene); transform-origin: 119px 35px; }
+    .thinking-dots { animation: ponder var(--scene); }
+    .thinking-dots circle { animation: dot-hop 1.05s ease-in-out infinite; }
+    .thinking-dots circle:nth-child(2) { animation-delay: .15s; }
+    .thinking-dots circle:last-child { animation-delay: .3s; }
+    .idea-bulb { animation: light-up var(--scene); transform-origin: 202px 37px; }
+    .happy-eyes { animation: delighted var(--scene); }
+    .left-mitt, .right-mitt { animation: type-code var(--scene); }
+    .right-mitt { animation-delay: .16s; }
+    .terminal-cursor { animation: cursor-blink 2.4s ease-in-out infinite, cursor-room var(--scene); }
+    .terminal-code { animation: terminal-write var(--scene); stroke-dasharray: 1; }
+    .gamepad { animation: game-tilt var(--scene); }
+    .game-key { animation: game-press var(--scene); transform-box: fill-box; transform-origin: center; }
+    .game-key:last-child { animation-delay: .34s; }
+    .little-moon { animation: circle-planet 36s linear infinite; transform-origin: 96px 73px; }
+    .ring-glint { animation: ring-shine var(--scene); }
+    .sky-sparks path { animation: sky-twinkle 8s ease-in-out infinite; }
+    &[data-floating="false"] svg * { animation-play-state: paused; }
+  }
+  html:not([data-motion="off"]) .journey-icons {
+    .exhaust { animation: rocket-burn 5s ease-in-out infinite; transform-origin: 43px 61px; }
+    .embers { animation: rocket-trail 5s ease-out infinite; }
+  }
+  .landing-copy:has(.hero-sky[data-floating="false"]) .journey-icons .launch-icon * {
+    animation-play-state: paused;
+  }
+}
+
+/* The dish turns first, then broadcasts twice. */
+@keyframes scan-sky {
+  0%, 9%, 26%, 100% { rotate: 0deg; }
+  14%, 21% { rotate: -18deg; }
+}
+@keyframes beacon-light {
+  13%, 16%, 19% { fill: #ff835a; }
+  14.5%, 17.5% { fill: #fff1a3; }
+}
+@keyframes send-signal {
+  14%, 17.5% { opacity: 0; scale: .55; }
+  15%, 18.5% { opacity: .9; }
+  17.4%, 21% { opacity: 0; scale: 1.25; }
+}
+
+/* Nod, investigate the signal, think, bounce, then doze and wake. */
+@keyframes mochi-react {
+  0%, 3%, 7%, 17%, 34%, 39%, 73%, 87%, 100% { transform: none; }
+  4.6% { transform: translateY(4px) rotate(-6deg); }
+  20%, 23% { transform: translateY(-3px) rotate(7deg); }
+  26%, 32% { transform: rotate(-6deg); }
+  35% { transform: translateY(3px); }
+  36.5% { transform: translateY(-10px); }
+  38% { transform: translateY(2px); }
+  79%, 82% { transform: translateY(8px) rotate(8deg); }
+  83.5% { transform: translateY(-5px) rotate(-3deg); }
+}
+@keyframes mochi-look {
+  0%, 17%, 34%, 43%, 55%, 100% { translate: 0 0; }
+  18%, 32% { translate: 7px -5px; }
+  44%, 52% { translate: -2px 4px; }
+  4.3%, 5.1%, 24%, 24.8%, 35%, 42%, 60%, 60.8%, 75%, 83.5%, 85%, 85.8% { scale: 1; }
+  4.7%, 24.4%, 35.5%, 41.5%, 60.4%, 78%, 82.5%, 85.4% { scale: 1 .12; }
+  35.4%, 41.6% { opacity: 1; }
+  35.6%, 41.4% { opacity: 0; }
+}
+@keyframes ponder {
+  24%, 33% { opacity: 0; }
+  26%, 31% { opacity: 1; }
+}
+@keyframes dot-hop {
+  0%, 50%, 100% { translate: 0 0; }
+  25% { translate: 0 -6px; }
+}
+@keyframes light-up {
+  35% { opacity: 0; scale: .6; }
+  36.5% { opacity: 1; scale: 1.08; }
+  38%, 40% { opacity: 1; scale: 1; }
+  42% { opacity: 0; scale: .94; }
+}
+@keyframes delighted {
+  35.4%, 41.6% { opacity: 0; }
+  35.8%, 41.2% { opacity: 1; }
+}
+@keyframes antenna-spring {
+  36%, 41%, 82%, 87% { rotate: 0deg; }
+  37%, 83% { rotate: 19deg; }
+  38.5%, 84.5% { rotate: -11deg; }
+}
+@keyframes type-code {
+  44%, 45.4%, 46.8%, 48.2%, 50%, 51.4%, 52.8%, 54% { translate: 0 0; }
+  44.7%, 46.1%, 47.5%, 50.7%, 52.1%, 53.4% { translate: 0 -8px; }
+}
+@keyframes cursor-blink { 0%, 50%, 100% { opacity: 1; } 65%, 85% { opacity: .2; } }
+@keyframes cursor-room { 44%, 59% { translate: 0 0; } 46%, 57% { translate: 0 8px; } }
+@keyframes terminal-write {
+  46% { opacity: 0; stroke-dashoffset: 1; }
+  47% { opacity: 1; }
+  53%, 56% { stroke-dashoffset: 0; opacity: 1; }
+  58% { opacity: 0; }
+}
+@keyframes game-tilt { 61%, 68% { rotate: 0deg; } 63% { rotate: 6deg; } 65% { rotate: -3deg; } }
+@keyframes game-press { 62%, 64% { scale: 1; } 63% { scale: .66; } }
+@keyframes circle-planet { to { rotate: 1turn; } }
+@keyframes ring-shine {
+  88% { opacity: 0; stroke-dashoffset: .15; }
+  90%, 93% { opacity: .95; }
+  95% { opacity: 0; stroke-dashoffset: -1; }
+}
+@keyframes sky-twinkle { 0%, 60%, 100% { opacity: .45; } 80% { opacity: 1; } }
+@keyframes rocket-burn { 0%, 73%, 95%, 100% { scale: 1; } 80%, 91% { scale: 1 .76; } 85% { scale: 1 1.08; } }
+@keyframes rocket-trail { 80% { opacity: 0; translate: 0 0; } 85% { opacity: 1; } 95% { opacity: 0; translate: 0 10px; } }

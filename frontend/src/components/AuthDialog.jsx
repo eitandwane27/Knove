@@ -1,25 +1,34 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { authenticate } from "../services/projectsApi.js";
+import FlowDialog, { closeDialog } from "./FlowDialog.jsx";
+import { FlowButton } from "./FlowMotion.jsx";
+
+function ModeLabel({ signingUp, login, signup }) {
+  return (
+    <span className="mode-label" data-signup={signingUp}>
+      <span aria-hidden={signingUp}>{login}</span>
+      <span aria-hidden={!signingUp}>{signup}</span>
+    </span>
+  );
+}
 
 export default function AuthDialog({ initialMode, description, onSuccess, onDismiss }) {
   const [mode, setMode] = useState(initialMode);
+  const [switched, setSwitched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const dialog = useRef(null);
   const signingUp = mode === "signup";
 
-  useEffect(() => {
-    if (!dialog.current.open) dialog.current.showModal();
-  }, []);
-
-  function dismiss() {
-    dialog.current.close();
-    onDismiss();
+  function switchMode() {
+    setSwitched(true);
+    setMode(signingUp ? "login" : "signup");
+    setError("");
   }
 
   async function submit(event) {
     event.preventDefault();
     if (submitting) return;
+    const dialog = event.currentTarget.closest("dialog");
     const fields = new FormData(event.currentTarget);
     setSubmitting(true);
     setError("");
@@ -35,31 +44,34 @@ export default function AuthDialog({ initialMode, description, onSuccess, onDism
       return;
     }
 
-    if (dialog.current) {
-      dialog.current.close();
-      onSuccess();
-    }
+    closeDialog(dialog, "success");
   }
 
   return (
-    <dialog
-      ref={dialog}
+    <FlowDialog
+      className="auth-dialog"
+      mascotCue={switched ? mode : undefined}
+      busy={submitting}
       aria-labelledby="account-dialog-title"
       aria-describedby="account-dialog-description"
-      onCancel={event => {
-        event.preventDefault();
-        if (!submitting) dismiss();
-      }}
+      onClose={event => event.currentTarget.returnValue === "success" ? onSuccess() : onDismiss()}
     >
-      <h2 id="account-dialog-title">{signingUp ? "Create an account" : "Sign in"}</h2>
-      <p id="account-dialog-description">{description}</p>
+      <header>
+        <h2 id="account-dialog-title" aria-live="polite" aria-atomic="true">
+          <ModeLabel signingUp={signingUp} login="Sign in" signup="Create an account" />
+        </h2>
+        <p id="account-dialog-description">
+          {description ?? <ModeLabel signingUp={signingUp}
+            login="Open your saved projects." signup="Keep your project briefs in one place." />}
+        </p>
+      </header>
       <form onSubmit={submit}>
         <fieldset disabled={submitting}>
-          <label className="field">
+          <label className="auth-field">
             <span>Username</span>
             <input name="username" autoComplete="username" required minLength={3} maxLength={24} />
           </label>
-          <label className="field" key={mode}>
+          <label className="auth-field" key={mode}>
             <span>Password</span>
             <input
               name="password"
@@ -70,26 +82,23 @@ export default function AuthDialog({ initialMode, description, onSuccess, onDism
             />
           </label>
         </fieldset>
-        <div className="quiz-actions">
-          <button className="btn btn--secondary" type="button" disabled={submitting} onClick={dismiss}>Cancel</button>
-          <button className="btn btn--primary" type="submit" disabled={submitting}>
-            {signingUp ? "Create account" : "Sign in"}
-          </button>
-        </div>
-        {submitting && <p role="status">{signingUp ? "Creating your account…" : "Signing in…"}</p>}
         {error && <p role="alert">{error}</p>}
+        <FlowButton className="btn btn--primary" type="submit" disabled={submitting}>
+          {submitting
+            ? <span role="status">{signingUp ? "Creating your account…" : "Signing in…"}</span>
+            : <ModeLabel signingUp={signingUp} login="Sign in" signup="Create account" />}
+        </FlowButton>
       </form>
-      <button
+      <FlowButton
         className="auth-switch"
         type="button"
         disabled={submitting}
-        onClick={() => {
-          setMode(signingUp ? "login" : "signup");
-          setError("");
-        }}
+        onClick={switchMode}
       >
-        {signingUp ? "Already have an account? Sign in" : "New to Knove? Create an account"}
-      </button>
-    </dialog>
+        <ModeLabel signingUp={signingUp}
+          login={<>New to Knove? <strong>Create an account</strong></>}
+          signup={<>Already have an account? <strong>Sign in</strong></>} />
+      </FlowButton>
+    </FlowDialog>
   );
 }

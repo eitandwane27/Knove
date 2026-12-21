@@ -32,8 +32,8 @@ export function signOut() {
   return sendJson("/auth/logout", "POST", {});
 }
 
-export function saveProject(recommendation) {
-  return sendJson("/projects", "POST", recommendation);
+export function saveProject({ source, brief }) {
+  return sendJson("/projects", "POST", { source, brief });
 }
 
 export function listProjects(signal) {

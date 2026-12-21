@@ -1,5 +1,27 @@
 node_modules/
 frontend/dist/
+# Local configuration and credentials
 .env
-/.agents/
-/.codex/
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+/frontend/src/beginner.local.js
+
+# Agent tools, skills and local design notes
+.agents/
+.agent/
+.codex/
+.claude/
+.superpowers/
+skills/
+.skills/
+SKILL.md
+/docs/superpowers/
+/design-qa.md
+/frontend/preview/design-qa.md
+/genie.md

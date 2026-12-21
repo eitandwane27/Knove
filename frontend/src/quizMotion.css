@@ -1,0 +1,146 @@
+/* Keep the outgoing question out of layout and the incoming one in normal flow. */
+.quiz-stage { display: flow-root; position: relative; }
+.quiz-stage > [inert] { position: absolute; inset: 0 0 auto; pointer-events: none; }
+.flow-main:has(.skill-question), .preview:has(.skill-question) { overflow-x: clip; }
+
+#skill-count [data-slot="sliding-number"] { vertical-align: -.08em; }
+.skill-track { position: relative; }
+.orbit-fill, .orbit-flight { position: absolute; inset: 0; pointer-events: none; }
+.orbit-clip { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+.orbit-fill { border-radius: inherit; background: #0075ff; }
+.orbit-rocket {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  translate: 50% -50%;
+  width: clamp(1.75rem, 2.35em, 2.75rem);
+}
+.orbit-rocket .launch-icon { display: block; width: 100%; overflow: visible; transform: rotate(45deg); }
+.orbit-rocket .exhaust { transform-origin: 43px 61px; }
+.question-art .dish-signal { transform-origin: 99px -3px; }
+.question-art .little-moon { transform-origin: 96px 73px; }
+.question-art[data-question="2"] { --orbit: 1; }
+.question-art[data-question="3"] { --orbit: 2; }
+.question-art .orbit-satellite { translate: 0 calc(var(--orbit, 0) * 25px); rotate: calc(var(--orbit, 0) * -6deg); }
+.question-art .orbit-planet { translate: 0 calc(var(--orbit, 0) * -20px); rotate: calc(var(--orbit, 0) * 8deg); }
+
+.quiz-check { display: block; position: relative; pointer-events: none; }
+.quiz-mark {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  color: white;
+  background: var(--iris);
+}
+.skill-options .quiz-mark { inset: -2px; }
+.quiz-mark svg { width: 76%; height: 76%; }
+.quiz-sparks { top: 50%; left: 50%; pointer-events: none; }
+.quiz-star {
+  width: 11px;
+  height: 11px;
+  background: #ffb224;
+  clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+}
+.quiz-star:nth-child(3n+2) { background: #56b4ff; }
+.quiz-star:nth-child(3n) { background: #9c74f9; }
+.quiz-label, .quiz-loading { display: inline-block; }
+html:not([data-motion="off"]) .skill-body .btn[data-slot="button"] {
+  transition-property: color, background-color, box-shadow, border-color;
+  transition-duration: .2s;
+}
+.interest-body .btn { min-width: min(100%, 19rem); }
+.skill-body .btn:disabled:has(.quiz-loading) { background: var(--action-dark); color: white; cursor: progress; }
+
+@media (max-width: 47.99rem) {
+  .skill-question .skill-track { margin-inline: .6rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) {
+    .skill-question {
+      .choice, .quiz-check, .skill-progress :is(button, a), .skill-idea, .project-info, .reset-filters, summary {
+        transition: scale .17s cubic-bezier(.2, 1.45, .4, 1), color .2s ease, background-color .2s ease,
+          border-color .2s ease, box-shadow .2s ease;
+      }
+      .choice:not(:has(:disabled)):active { scale: .985; }
+      :is(.skill-progress button:enabled, a, .project-info, .reset-filters, summary):active { scale: .97; }
+      .choice[data-reacting] img { animation: quiz-hop .43s ease-out; }
+      .preferences .choice[data-reacting] > span { animation: quiz-pop .24s ease-out; }
+      .skill-progress a svg, summary::before { transition: transform .2s ease; }
+      .project-info svg { transition: rotate .25s ease; }
+      .project-info[aria-expanded="true"] svg { rotate: 12deg; }
+      .quiz-loading { animation: quiz-wait 1.4s ease-in-out 3; }
+      .flow-message, .interest-body [role="status"] p { animation: quiz-notice .25s ease-out; }
+      details::details-content, #project-details {
+        interpolate-size: allow-keywords;
+        overflow: clip;
+        opacity: 0;
+        height: 0;
+        transition: height .35s cubic-bezier(.215,.61,.355,1), opacity .2s ease,
+          content-visibility .35s allow-discrete, display .35s allow-discrete;
+      }
+      details[open]::details-content, #project-details:not([hidden]) {
+        height: auto;
+        opacity: 1;
+        @starting-style { opacity: 0; height: 0; }
+      }
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .choice-art { transition: transform .25s cubic-bezier(.23,1,.32,1); }
+      .choice:not(:has(:disabled)):hover .choice-art { transform: translateY(-5px) rotate(-3deg); }
+      .skill-progress a:hover svg { transform: translateX(-3px); }
+    }
+    .orbit-rocket[data-flight] .launch-icon { animation: orbit-bank .5s ease-in-out; }
+    .orbit-rocket[data-flight="1"] .exhaust { animation: orbit-thrust .53s ease-out; }
+    .orbit-rocket[data-flight="1"] .embers { animation: orbit-embers .51s ease-out; }
+    .skill-body[data-enter] {
+      --lift: 14px;
+      --arrive: cubic-bezier(.23, 1, .32, 1);
+      &[data-enter="-1"] { --lift: -14px; }
+      header { animation: quiz-focus .3s var(--arrive) var(--arrival) backwards; }
+      .choice {
+        --order: 0;
+        --wait: calc(var(--arrival) + 40ms + var(--order) * 45ms);
+        animation: quiz-deal .4s cubic-bezier(.21, 1.35, .35, 1) var(--wait) backwards;
+      }
+      .choice:nth-child(2) { --order: 1; }
+      .choice:nth-child(n+3) { --order: 2; }
+      .preferences .choice { --wait: calc(var(--arrival) + 120ms + var(--order) * 45ms); }
+      .choice-art { animation: quiz-illustration .46s cubic-bezier(.2, 1.6, .4, 1) calc(var(--wait) + 75ms) backwards; }
+      .question-art svg { animation: quiz-arrive .5s var(--arrive) var(--arrival) backwards; }
+      .orbit-planet { --drift: -46px; --tilt: -18deg; }
+      .orbit-satellite { --drift: 46px; --tilt: 20deg; }
+      .preferences legend, .field, .btn, .skill-idea, details, .interest-filters, .save-reminder {
+        animation: quiz-deal .3s var(--arrive) calc(var(--arrival) + 115ms) backwards;
+      }
+      &.interest-step::before { animation: quiz-horizon .55s var(--arrive) var(--arrival) backwards; }
+    }
+  }
+  @media (min-width: 48rem) {
+    .level-question .choice {
+      --spread: calc((1 - var(--order)) * 60px);
+      --tilt: calc((var(--order) - 1) * 7deg);
+    }
+  }
+}
+@keyframes orbit-bank { 40% { transform: translateY(-5px) rotate(59deg); } }
+@keyframes orbit-thrust { 40% { scale: 1 1.65; } 80% { scale: 1 .85; } }
+@keyframes orbit-embers { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0; translate: 0 14px; } }
+@keyframes quiz-focus {
+  from { translate: 0 var(--lift); filter: blur(4px); pointer-events: none; }
+  1% { pointer-events: auto; }
+}
+/* Backwards fill also shields the next answer from a second tap on Continue. */
+@keyframes quiz-deal {
+  from { opacity: 0; translate: var(--spread, 0px) calc(2 * var(--lift)); rotate: var(--tilt, 0deg); pointer-events: none; }
+  1% { pointer-events: auto; }
+}
+@keyframes quiz-illustration { from { scale: .65; rotate: var(--tilt, -8deg); } }
+@keyframes quiz-arrive { from { opacity: 0; translate: var(--drift) var(--lift); rotate: var(--tilt); } }
+@keyframes quiz-horizon { from { opacity: 0; scale: .9; translate: 0 20px; } }
+@keyframes quiz-pop { 40% { translate: 0 -3px; } }
+@keyframes quiz-hop { 42% { translate: 0 -8px; rotate: -8deg; } 75% { rotate: 3deg; } }
+@keyframes quiz-wait { 50% { opacity: .72; } }
+@keyframes quiz-notice { from { opacity: 0; translate: 0 -6px; } }

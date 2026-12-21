@@ -1,0 +1,16 @@
+.preview { flex: 1; background: var(--sky-background); position: relative; }
+.preview-logo { position: absolute; left: 3%; top: 1.25rem; z-index: 1; }
+.preview-logo img { width: min(10vw, 8.75rem); }
+.preview .skill-progress { margin-left: 19%; max-width: none; grid-template-columns: 1fr auto 2.8fr 2fr; }
+.preview .skill-progress button { padding-right: 0; }
+@media (min-width: 64rem) {
+  .preview .skill-progress { font-size: 1.15em; }
+}
+@media (max-width: 64rem) {
+  .preview-logo { display: block; position: static; padding: .75rem 1rem 0; }
+  .preview-logo img { width: 6rem; }
+  .preview .skill-progress { margin-inline: auto; grid-template-columns: 1fr auto 1fr; }
+}
+@media (min-width: 48rem) and (max-width: 64rem) {
+  .preview .skill-progress { grid-template-columns: 1fr auto 18em 1fr; }
+}

@@ -1,14 +1,20 @@
 const { validateProfile } = require("../models/recommendationProfile");
-const { recommendProject } = require("../services/recommendationService");
+const { recommendGuidedProject } = require("../services/recommendationService");
 
 async function createRecommendation(request, response) {
-  const { error, profile, recentIdeas } = validateProfile(request.body);
+  const { error, profile, recentIdeas, usedFormats } = validateProfile(request.body);
   if (error) {
     return response.status(400).json({ error });
   }
 
   try {
-    const recommendation = await recommendProject(profile, recentIdeas);
+    // Untrusted tab history can only exclude exact pairs from eligible results.
+    const seen = Array.isArray(request.body.seen) ? request.body.seen.slice(0, 32)
+      .filter(pair => typeof pair?.conceptId === "string" && typeof pair.directionId === "string") : [];
+    const recommendation = await recommendGuidedProject(profile, recentIdeas, seen, usedFormats);
+    if (recommendation.code) {
+      return response.status(recommendation.code === "NO_FIT" ? 422 : 409).json(recommendation);
+    }
     return response.set("Cache-Control", "no-store").json(recommendation);
   } catch (error) {
     console.error("Recommendation failed:", error.message);

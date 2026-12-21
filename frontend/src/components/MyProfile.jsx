@@ -1,8 +1,16 @@
+import { CodingBot, LaunchIcon, Planet } from "./HeroArt.jsx";
+import { FolderSimple } from "@phosphor-icons/react/dist/csr/FolderSimple";
+import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown";
 import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { ReducedMotionConfig, useMotionTokens } from "@animate-ui/react/utils/motion";
+import { useMotionAllowed } from "../landingMotion.js";
 import { listProjects, signOut, updateProjectStatus } from "../services/projectsApi.js";
 import { PROFILE } from "../routes.js";
+import { readableText } from "../briefText.js";
 import AuthDialog from "./AuthDialog.jsx";
 import ProjectBrief from "./ProjectBrief.jsx";
+import { FlowButton, FlowLabel, FlowNotice } from "./FlowMotion.jsx";
 
 const STATUS_LABELS = {
   "not-started": "Not started",
@@ -12,6 +20,7 @@ const STATUS_LABELS = {
 };
 
 function ProjectRow({ project, onUpdate }) {
+  const title = readableText(project.brief.title);
   const [pendingStatus, setPendingStatus] = useState(null);
   const [error, setError] = useState("");
 
@@ -32,12 +41,13 @@ function ProjectRow({ project, onUpdate }) {
   return (
     <li className="profile-project">
       <a className="profile-project-link" href={`#${PROFILE}/projects/${encodeURIComponent(project._id)}`}>
-        {project.brief.title}
+        <FolderSimple size={26} weight="duotone" aria-hidden="true" />
+        <span>{title}</span>
       </a>
-      <label className="profile-project-status">
-        <span>{pendingStatus ? "Saving…" : "Status"}</span>
+      <label className="profile-project-status" data-status={pendingStatus ?? project.status}>
+        {pendingStatus && <span role="status">Saving…</span>}
         <select
-          aria-label={`Status for ${project.brief.title}`}
+          aria-label={`Status for ${title}`}
           value={pendingStatus ?? project.status}
           onChange={changeStatus}
           disabled={pendingStatus !== null}
@@ -46,20 +56,31 @@ function ProjectRow({ project, onUpdate }) {
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
+        <CaretDown size={16} weight="bold" aria-hidden="true" />
       </label>
-      {error && <p className="profile-project-error" role="alert">{error}</p>}
+      {error && <FlowNotice className="profile-project-error" role="alert">{error}</FlowNotice>}
     </li>
   );
 }
 
-export default function MyProfile({ projectId }) {
+export default function MyProfile({ projectId, finderRoute }) {
+  const moving = useMotionAllowed();
+  const { spring, transition } = useMotionTokens();
   const [library, setLibrary] = useState(null);
   const [error, setError] = useState(null);
-  const [showLogin, setShowLogin] = useState(false);
+  const [authMode, setAuthMode] = useState(null);
   const [signingOut, setSigningOut] = useState(false);
   const [loadVersion, setLoadVersion] = useState(0);
   const briefHeading = useRef(null);
   const selected = library?.projects.find(project => project._id === projectId);
+
+  function reveal(delay = 0, distance = 8) {
+    return {
+      initial: moving ? { opacity: 0.55, y: distance } : false,
+      animate: { opacity: 1, y: 0 },
+      transition: moving ? { ...spring.entrance, delay, opacity: { ...transition.reveal, delay } } : transition.instant,
+    };
+  }
 
   useEffect(() => {
     briefHeading.current?.focus({ preventScroll: true });
@@ -104,34 +125,43 @@ export default function MyProfile({ projectId }) {
   if (selected) {
     return (
       <ProjectBrief recommendation={selected} saved headingRef={briefHeading}>
-        <a className="btn btn--secondary" href={`#${PROFILE}`}>Back to saved projects</a>
+        <FlowButton asChild><a className="btn btn--secondary" href={`#${PROFILE}`}>Back to saved projects</a></FlowButton>
       </ProjectBrief>
     );
   }
 
   return (
-    <section aria-labelledby="profile-title" className="wrap profile">
+    <ReducedMotionConfig>
+    <section aria-labelledby="profile-title" className={library ? "wrap profile" : "wrap profile profile-guest"}>
+      {!library && (
+        <motion.div className="profile-art" aria-hidden="true" {...reveal(0, 16)}>
+          <Planet />
+          <CodingBot greeting />
+          <LaunchIcon />
+        </motion.div>
+      )}
       <header className="profile-overview">
-        {library && <span className="profile-avatar" aria-hidden="true">{library.username.slice(0, 2)}</span>}
+        {library && <motion.span className="profile-avatar" aria-hidden="true" {...reveal()}>{library.username.slice(0, 2)}</motion.span>}
         <div>
           <h1 id="profile-title" tabIndex={-1}>My profile</h1>
           {library && <p>{library.username}</p>}
         </div>
-        {library && <button className="btn btn--secondary" type="button" disabled={signingOut} onClick={logout}>{signingOut ? "Signing out…" : "Sign out"}</button>}
+        {library && <FlowButton className="btn btn--secondary" type="button" disabled={signingOut} onClick={logout}><FlowLabel>{signingOut ? "Signing out…" : "Sign out"}</FlowLabel></FlowButton>}
       </header>
+      {library && error && <FlowNotice role="alert">{error.message}</FlowNotice>}
       {library && projectId ? (
-        <>
-          <p className="profile-empty">This project isn’t in your saved projects.</p>
-          <a className="btn btn--secondary" href={`#${PROFILE}`}>Back to saved projects</a>
-        </>
+        <motion.div className="profile-empty" {...reveal(0.08)}>
+          <p>This project isn’t in your saved projects.</p>
+          <FlowButton asChild><a className="btn btn--secondary" href={`#${PROFILE}`}>Back to saved projects</a></FlowButton>
+        </motion.div>
       ) : library ? (
-        <>
+        <motion.div className="profile-library" {...reveal(0.08)}>
           <h2 className="profile-projects-heading">Saved projects</h2>
           {library.projects.length ? (
             <>
               <ul className="project-counts" role="list" aria-label="Projects by status">
                 {Object.entries(STATUS_LABELS).map(([status, label]) => (
-                  <li key={status}>
+                  <li key={status} data-status={status}>
                     <strong>{library.projects.filter(project => project.status === status).length}</strong>
                     <span>{label}</span>
                   </li>
@@ -147,35 +177,39 @@ export default function MyProfile({ projectId }) {
                 ))}
               </ul>
             </>
-          ) : <p className="profile-empty">When you save a project brief, it’ll appear here.</p>}
-          {error && <p role="alert">{error.message}</p>}
-        </>
+          ) : (
+            <div className="profile-empty">
+              <div aria-hidden="true"><CodingBot /></div>
+              <p>When you save a project brief, it’ll appear here.</p>
+              <FlowButton asChild><a className="btn btn--primary" href={`#${finderRoute}`}>Find a project</a></FlowButton>
+            </div>
+          )}
+        </motion.div>
       ) : error?.status === 401 ? (
-        <div className="profile-guest">
-          <div>
-            <h2>Saved projects</h2>
-            <p>Sign in to reopen your briefs and update your project status.</p>
-            <button className="btn btn--primary" type="button" onClick={() => setShowLogin(true)}>Sign in</button>
-          </div>
-          <img src="/assets/robot.png" width="220" height="149" alt="" />
-        </div>
+        <>
+          <motion.p {...reveal(0.04)}>Sign in to reopen your saved projects and update their status.</motion.p>
+          <motion.div className="profile-access" {...reveal(0.12)}>
+            <FlowButton className="btn btn--primary" type="button" onClick={() => setAuthMode("login")}>Sign in</FlowButton>
+            <FlowButton className="btn btn--secondary" type="button" onClick={() => setAuthMode("signup")}>Create an account</FlowButton>
+          </motion.div>
+        </>
       ) : error ? (
         <>
-          <p role="alert">{error.message}</p>
-          <button className="btn btn--secondary" type="button" onClick={refresh}>Try again</button>
+          <FlowNotice role="alert">{error.message}</FlowNotice>
+          <FlowButton className="btn btn--secondary" type="button" onClick={refresh}>Try again</FlowButton>
         </>
-      ) : <p role="status">Loading saved projects…</p>}
-      {showLogin && (
+      ) : <FlowNotice role="status">Loading saved projects…</FlowNotice>}
+      {authMode && (
         <AuthDialog
-          initialMode="login"
-          description="Open your saved projects."
+          initialMode={authMode}
           onSuccess={() => {
-            setShowLogin(false);
+            setAuthMode(null);
             refresh();
           }}
-          onDismiss={() => setShowLogin(false)}
+          onDismiss={() => setAuthMode(null)}
         />
       )}
     </section>
+    </ReducedMotionConfig>
   );
 }

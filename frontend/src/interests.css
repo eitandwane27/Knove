@@ -1,0 +1,151 @@
+.interest-step {
+  position: relative;
+  isolation: isolate;
+}
+.interest-step::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1.5em -4.5em auto;
+  height: 21em;
+  background: url("/assets/interests/orbit.webp") center top / 100% auto no-repeat;
+  pointer-events: none;
+}
+.project-info {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1.125rem;
+}
+.project-info:hover, .project-info[aria-expanded="true"] { color: var(--iris); }
+#project-details {
+  max-width: 30rem;
+  margin: .5rem auto 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--muted);
+  text-wrap: balance;
+}
+.interest-body .save-reminder {
+  font-size: 1rem;
+  line-height: 1.5;
+  margin-bottom: .75rem;
+}
+.interest-body .save-reminder a {
+  color: var(--action);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.interest-body .save-reminder a:hover { color: var(--iris); }
+.interest-filters {
+  display: flex;
+  gap: .75em;
+  max-width: 44rem;
+  margin: 1.35em auto 0;
+  font-size: clamp(1rem, 1.5em, 1.3125rem);
+}
+.interest-filters label { position: relative; flex: 1; }
+.interest-filters label:has(select) { flex: 0 0 12.5em; }
+.interest-filters :is(input, select) {
+  width: 100%;
+  min-height: max(44px, 2.6em);
+  border: 1px solid #8daed5;
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--action-dark);
+  padding: .45em 1.25em .45em 3em;
+}
+.interest-filters input::placeholder { color: var(--muted); }
+.interest-filters select { padding-inline: 1.35em 2.5em; cursor: pointer; appearance: none; }
+.interest-filters svg {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  left: 1.15em;
+  font-size: 1.1em;
+  color: var(--action-dark);
+  pointer-events: none;
+}
+.interest-filters select + svg { left: auto; right: 1.15em; }
+.interest-tiles {
+  --tile-font-size: clamp(1.125rem, 1.7vw, 1.375rem);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 44rem;
+  margin: 2em auto 0;
+  gap: 1rem;
+}
+.interest-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1em .75em;
+  margin: 2em auto 0;
+}
+header + .interest-list .interest-pill {
+  width: 100%;
+  min-height: 3.875rem;
+}
+.interest-list .interest-pill {
+  display: inline-flex;
+  justify-content: center;
+  gap: .55em;
+  padding: .4em 1em;
+  border-radius: 99px;
+  border-color: var(--line);
+  box-shadow: 0 4px 10px #273a5614;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.interest-list img { width: 2em; height: 2em; object-fit: contain; scale: 1.08; }
+.interest-list .quiz-check {
+  position: absolute;
+  top: -.22em;
+  right: .1em;
+  width: 1.1em;
+  height: 1.1em;
+}
+.reset-filters { background: transparent; border: none; color: var(--iris); text-decoration: underline; }
+.interest-body .preferences {
+  margin-block: 2em;
+}
+.interest-body .preferences legend {
+  text-wrap: balance;
+  line-height: 1.2;
+  font-size: clamp(1.375rem, 2em, 2rem);
+  font-weight: 700;
+  margin-bottom: .65em;
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html:not([data-motion="off"]) .interest-list img { transition: transform .18s ease-out; }
+  html:not([data-motion="off"]) .interest-list .choice:not(:has(:disabled)):hover img { transform: translateY(-2px) rotate(-6deg); }
+}
+@media (max-width: 47.99rem) {
+  .interest-step::before { top: -1em; inset-inline: -1rem; }
+  .interest-list .interest-pill { font-size: 1.125rem; }
+  .interest-filters { flex-wrap: wrap; justify-content: center; gap: .6rem; }
+  .interest-filters label { min-width: min(100%, 14rem); }
+  .interest-filters label:has(select) { flex: 1; }
+  .interest-list { margin-top: 1.6rem; gap: .85rem .5rem; }
+  .interest-list .interest-pill { padding: .35em .75em; gap: .4em; }
+  .interest-list img { width: 1.75em; height: 1.75em; }
+  .interest-tiles { grid-template-columns: 1fr; gap: .625rem; margin-top: 1.375rem; }
+  .interest-tiles .choice {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    text-align: start;
+    gap: .75rem;
+    padding: .625rem 1rem;
+    border-radius: 1rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  .interest-tiles .choice-art { width: 2.75rem; }
+}
