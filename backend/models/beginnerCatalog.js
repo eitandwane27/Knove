@@ -13,6 +13,12 @@ const exclusions = [
   "No logins, storage, APIs, multiple synchronized views, live pricing, payment processing, personal records, individualized training or financial advice, or paid access."
 ];
 const entries = [];
+const pilotProjects = [
+  ...require("./approvedBeginner.json"),
+  ...require("./beginnerExpansion.json"),
+].map(item => ({
+  ...item, conceptId: "beginner-" + item.interest + "-" + item.id, directionId: item.row, status: "preview",
+}));
 
 function entry(interest, conceptId, directionId, row, details, facts, failureCase, title) {
   entries.push({
@@ -163,10 +169,11 @@ function entryKey(entry) {
 
 // Local sign-off covers only the listed revisions. Production keeps its own release gate.
 function enableLocalBeginnerCatalog() {
+  for (const item of pilotProjects) item.status = "reviewed";
   const approvals = require("./beginnerLocalApprovals.json");
   for (const item of entries) {
     if (item.status === "preview" && approvals[entryKey(item)] === item.revision) item.status = "reviewed";
   }
 }
 
-module.exports = { enableLocalBeginnerCatalog, entries, entryKey, demoFor };
+module.exports = { approved: pilotProjects, enableLocalBeginnerCatalog, entries, entryKey, demoFor };

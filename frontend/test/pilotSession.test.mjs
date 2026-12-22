@@ -47,7 +47,7 @@ test("only deliveries update history, including fallback, across topics and budg
   assert.deepEqual(historyFor(reload(s)).recentIdeas, ["Four", "Two", "Three", "Gym"].map(t => t + "\nHTML and CSS — Layout"));
 });
 
-test("12 distinct original slots survive 32 newer pairs and reload until restart", () => {
+test("12 distinct original slots survive a full pilot history and reload until restart", () => {
   let s = reload({ profile });
   for (const interest of ["fitness", "personal-finance"]) {
     s = { ...s, profile: { ...profile, interest } };
@@ -55,10 +55,23 @@ test("12 distinct original slots survive 32 newer pairs and reload until restart
       s = rememberResult(s, result("inspired-" + interest, kind + "-" + i, "Original"), []);
     }
   }
-  for (let i = 0; i < 33; i++) s = rememberResult(s, result("budget", "guided", "Budget"), []);
-  assert.equal(s.seen.length, 32);
+  for (let i = 0; i < 233; i++) s = rememberResult(s, result("budget", "guided", "Budget"), []);
+  assert.equal(s.seen.length, 232);
   assert.equal(reload(s).usedFormats.length, 12);
   assert.deepEqual(historyFor(restoreSession(null, true)), empty);
+});
+
+test("every curated identity survives a reload across both interests and all rows", async () => {
+  const { readFile } = await import("node:fs/promises");
+  let session = reload({ profile });
+  for (const file of ["approvedBeginner", "beginnerExpansion"]) {
+    const catalog = JSON.parse(await readFile(new URL("../../backend/models/" + file + ".json", import.meta.url)));
+    for (const { interest, row, id, title } of catalog) {
+      session = rememberResult(session, result("beginner-" + interest + "-" + id, row, title), []);
+    }
+  }
+  assert.equal(session.seen.length, 200);
+  assert.deepEqual(reload(session).seen, session.seen);
 });
 
 test("ignore malformed pairs, foreign slots and unversioned history", () => {
@@ -74,4 +87,19 @@ test("pilot remembers the situation and sample across a reload", () => {
   Object.assign(rec.brief,{realLifeExample:"A swimmer finds their lane.",demoTarget:"Lane 4",portfolioProof:"Build a race poster."});
   const session = rememberResult(reload({profile}),rec,[]);
   assert.deepEqual(historyFor(reload(session)).recentIdeas,["Heat\nHTML and CSS — Layout\nA swimmer finds their lane.\nLane 4\nBuild a race poster."]);
+});
+
+test("reviewed, personalized and original results survive reload with delivered identity", () => {
+  let session = reload({ profile });
+  for (const [conceptId, directionId, deliveredMode] of [
+    ["beginner-fitness-01", "guided", "personalized"],
+    ["beginner-personal-finance-39", "update", "curated"],
+    ["creative-fitness-click", "wall-finder", "original"],
+  ]) {
+    const recommendation = { ...result(conceptId, directionId, conceptId), deliveredMode };
+    session = reload(rememberResult(session, recommendation, []));
+    assert.deepEqual(session.recommendation, recommendation);
+    assert.deepEqual(historyFor(session).seen[0], { conceptId, directionId });
+  }
+  assert.equal(session.seen.length, 3);
 });

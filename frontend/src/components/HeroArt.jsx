@@ -145,7 +145,7 @@ function Thoughts() {
   );
 }
 
-export function CodingBot({ greeting = false, hero = false }) {
+export function CodingBot({ greeting = false, hero = false, reveal = false }) {
   return (
     <svg className="coding-bot" viewBox={hero ? "0 0 238 214" : "0 0 238 180"}>
       {hero && (
@@ -162,6 +162,10 @@ export function CodingBot({ greeting = false, hero = false }) {
           <path d="M119 39V18" stroke="#146ed4" strokeWidth="7" />
           <circle cx="119" cy="13" r="11" fill="#ff9c58" />
           <circle cx="116" cy="10" r="4" fill="#ffe1a1" />
+          {reveal && <g className="idea-spark" fill="#ffca45">
+            <path d="M119-15 Q124 8 147 13 Q124 18 119 41 Q114 18 91 13 Q114 8 119-15" stroke="#ffca45" strokeWidth="6" strokeLinejoin="round" />
+            <path d="M74 0q2 10 11 12-9 2-11 12-2-10-11-12Q72 10 74 0m85-18q2 8 9 10-7 2-9 10-2-8-9-10 7-2 9-10" />
+          </g>}
         </g>
         <rect x="37" y="63" width="164" height="39" rx="15" fill="#146ed4" />
         <rect x="49" y="32" width="140" height="97" rx="40" fill="#1989f3" />
@@ -172,7 +176,7 @@ export function CodingBot({ greeting = false, hero = false }) {
           <rect x="88" y="70" width="11" height="19" rx="5.5" />
           <rect x="139" y="70" width="11" height="19" rx="5.5" />
         </g>
-        {hero && <path className="happy-eyes" opacity="0" d="M85 82q8-15 16 0m35 0q8-15 16 0"
+        {(hero || reveal) && <path className="happy-eyes" opacity="0" d="M85 82q8-15 16 0m35 0q8-15 16 0"
           fill="none" stroke="#89f2ff" strokeWidth="6" strokeLinecap="round" />}
         <path d={greeting ? "M109 86q10 14 20 0" : "M113 87q6 7 12 0"} fill="none" stroke="#89f2ff" strokeWidth="4" strokeLinecap="round" />
         <path d="M81 91h6m64 0h6" stroke="#ffad89" strokeWidth="4" strokeLinecap="round" />

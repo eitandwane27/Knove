@@ -1,4 +1,4 @@
-const { entries } = require("../models/beginnerCatalog");
+const { entries, approved } = require("../models/beginnerCatalog");
 const { TIME_BUDGETS } = require("../models/recommendationProfile");
 const { evidence } = require("./adaptiveMatcher");
 
@@ -35,4 +35,27 @@ function pickBeginner(profile, seen = [], usedFormats = [], catalog = entries, r
   };
 }
 
-module.exports = { pickBeginner };
+// Cumulative cutoffs for curated and personalized requests.
+const cutoffs = { guided: [90, 100], page: [75, 95], click: [65, 90], update: [55, 85] };
+
+function selectMode(row, draw) {
+  const [curated, personalized] = cutoffs[row];
+  return draw < curated ? "curated" : draw < personalized ? "personalized" : "original";
+}
+
+function selectPilot(profile, seen = [], recent = [], random = Math.random) {
+  if (profile.level !== "beginner") return { reason: "NO_FIT" };
+  const row = rows[evidence(profile).length];
+  const budget = TIME_BUDGETS.indexOf(profile.timeBudget);
+  const pool = approved.filter(item => item.status === "reviewed" && item.interest === profile.interest &&
+    item.row === row && TIME_BUDGETS.indexOf(item.minimumTime) <= budget);
+  if (!pool.length) return { reason: "NO_FIT" };
+  const titles = new Set(recent.map(text => text.split("\n")[0].trim().toLowerCase()));
+  const remaining = pool.filter(item => !seen.some(pair => matches(item, pair)) && !titles.has(item.title.toLowerCase()));
+  if (!remaining.length) return { reason: "EXHAUSTED" };
+  const selectedMode = selectMode(row, random() * 100);
+  return { selectedMode, entry: remaining[Math.floor(random() * remaining.length)], pool, seen };
+}
+
+// Legacy preview tooling still exercises the revision-based catalog.
+module.exports = { pickBeginner, selectPilot, selectMode };

@@ -1,6 +1,6 @@
-export function rememberDirection(seen, { conceptId, directionId }) {
+export function rememberDirection(seen, { conceptId, directionId }, limit = 32) {
   if (!conceptId || !directionId) return seen;
-  return [{ conceptId, directionId }, ...seen].slice(0, 32);
+  return [{ conceptId, directionId }, ...seen].slice(0, limit);
 }
 
 export async function requestRecommendation(profile, signal, recentIdeas = [], seen = [], usedFormats = []) {
@@ -9,7 +9,9 @@ export async function requestRecommendation(profile, signal, recentIdeas = [], s
     response = await fetch("/api/recommend", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...profile, ...(recentIdeas.length && { recentIdeas }), ...(seen.length && { seen }),
+      body: JSON.stringify({ ...profile,
+        ...(profile.level === "beginner" && { framework: "none" }),
+        ...(recentIdeas.length && { recentIdeas }), ...(seen.length && { seen }),
         ...(usedFormats.length && { usedFormats }) }),
       signal,
     });

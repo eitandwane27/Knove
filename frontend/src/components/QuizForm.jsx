@@ -145,7 +145,7 @@ function Interests(props) {
           <RadioChoices name="timeBudget" options={TIME_BUDGETS} value={profile.timeBudget}
             onChange={timeBudget => onChange({ ...profile, timeBudget })} />
         </fieldset>
-        {!htmlOnly && (
+        {profile.level !== "beginner" && (
           <div className="field">
             <label htmlFor="framework">Preferred framework (optional)</label>
             <select id="framework" name="framework" value={profile.framework} disabled={submitting}

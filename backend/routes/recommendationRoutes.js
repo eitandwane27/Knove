@@ -3,7 +3,8 @@ const { createRecommendation } = require("../controllers/recommendationControlle
 
 const router = express.Router();
 
-router.post("/recommend", express.json({ limit: "8kb" }), createRecommendation);
+// Allow 200 curated identities, original ideas and recent brief excerpts.
+router.post("/recommend", express.json({ limit: "32kb" }), createRecommendation);
 
 router.use((error, _request, response, next) => {
   if (error.status >= 400 && error.status < 500) {

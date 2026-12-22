@@ -9,6 +9,14 @@ frontend/dist/
 *.key
 *.p12
 *.pfx
+.npmrc
+.netrc
+*.jks
+*.keystore
+credentials.json
+service-account*.json
+*-firebase-adminsdk-*.json
+*.local.env
 *.log
 /frontend/src/beginner.local.js
 
@@ -25,3 +33,8 @@ SKILL.md
 /design-qa.md
 /frontend/preview/design-qa.md
 /genie.md
+
+# Local project handoffs, reviews and implementation plans
+*-[Hh][Aa][Nn][Dd][Oo][Ff][Ff].md
+*-[Rr][Ee][Vv][Ii][Ee][Ww].md
+*-[Pp][Ll][Aa][Nn].md

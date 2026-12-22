@@ -66,6 +66,9 @@ function fixedFields(entry) {
 
 function beginnerMessages(profile, scope, pick, recentIdeas, rejection) {
   const { entry, references = [] } = pick;
+  if (pick.selectedMode === "personalized") {
+    return require("./pilotBrief").presentationMessages(entry, recentIdeas, rejection);
+  }
   if (pick.creative) return creativeMessages(profile, entry, recentIdeas, rejection);
   const { conceptId, directionId, row, title, audience, situation, need, facts, exclusions, failureCase } = entry;
   const selection = { conceptId, directionId, row, title, audience, situation, need, facts, exclusions, failureCase };
@@ -106,8 +109,9 @@ const interaction = /^(choose|click|tap|switch|select|enter|mark|press|pick|togg
 const writtenFact = /\b(?:midnight|noon|midday|o['’]clock|free (?:entry|admission|access)|(?:is|costs?|for) free|(?:half|quarter) (?:past|to)|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b/i;
 const generic = /^(?:my|the|a|new|simple|your|first|beginner|fitness|personal|finance|budget|project|page|web|app|website|tool|dashboard|tracker|planner|calculator|helper|demo|idea|awesome|cool|basic|interactive)$/i;
 
-function prepareBeginner(raw, { entry, references = [], scope, creative, recentIdeas }) {
+function prepareBeginner(raw, { entry, references = [], scope, creative, recentIdeas, selectedMode }) {
   const { row } = entry;
+  const pilotOriginal = selectedMode === "original";
   let sample;
   if (creative) {
     sample = creativeSample(row, raw?.sample);
@@ -115,10 +119,27 @@ function prepareBeginner(raw, { entry, references = [], scope, creative, recentI
     if (entry.interest === "fitness" && /₱|\b(?:php|pesos?)\b/i.test(JSON.stringify(raw.sample))) {
       return { error: "Use activity units instead of money for fitness" };
     }
-    raw = { ...raw, portfolioProof:designFor(raw.format, recentIdeas) };
+    raw = { ...raw, portfolioProof: pilotOriginal ? undefined : designFor(raw.format, recentIdeas) };
     const directionId = ideaKey(raw.title).title.replaceAll(" ", "-");
     entry = { ...entry, facts: sample.facts, original: true, conceptId: "creative-" + entry.interest, directionId };
     references = library;
+  }
+  if (pilotOriginal) {
+    if (!/^(Build|Create|Make|Design) .{24,}/.test(raw.realLifeExample)) {
+      return { error: "Start with Build or Create and name the deliverable, audience and purpose." };
+    }
+    const topic = ideaKey(raw.title).title.split(" ").filter(word => word.length > 2 &&
+      !/^(the|page|calculator|guide|finder|tool|web|card|project|app|chart|table|list|website)$/.test(word));
+    const description = ideaKey(raw.realLifeExample).title;
+    if (!topic.some(word => description.includes(word.replace(/s$/, "")))) {
+      return { error: "Use the same specific subject in the title and description." };
+    }
+    entry = { ...entry, conceptId: "creative-" + entry.interest + "-" + row };
+    raw.portfolioProof = {
+      page: "Align matching details on a laptop and stack them in the same order on a phone.",
+      click: "Keep the answer directly below the choices so it stays in view as you switch.",
+      update: "Keep the result and its unit together below the two labeled inputs.",
+    }[row];
   }
   const copy = fixedFields(entry);
   if (creative && row === "page") copy.firstTask = 'Add a heading that says "' + entry.facts.heading + '".';
@@ -185,6 +206,22 @@ function prepareBeginner(raw, { entry, references = [], scope, creative, recentI
   const limits = { starter: row === "guided", pageOnly, allowedSkills: copy.firstVersionSkills, framework: scope?.framework };
   const error = adaptiveClaims({ ...editable, firstTask: raw.firstTask }, limits);
   if (error) return { error };
+  if (pilotOriginal) {
+    const { heading, lines, choices } = raw.sample;
+    if (row === "page") {
+      raw.firstVersion = [heading, ...lines].join(" / ");
+      return { value: { ...raw, firstVersion: "HTML and CSS — " + raw.firstVersion,
+        demoTarget: "All the details stay under the right heading on a laptop and fit without sideways scrolling on a phone." } };
+    }
+    if (row === "click") {
+      raw.firstVersion = choices.join(" / ");
+      raw.firstTask = "Add a button for each choice.";
+    }
+    return { value: { ...raw, firstVersion: (scope.framework ?? "JavaScript") + " — " +
+      (row === "click" ? raw.firstVersion : sample.example),
+      demoTarget: row === "click" ? "Each button shows its matching result and replaces the previous one."
+        : "The example gives the result shown. Ask for positive numbers if either input is zero or negative." } };
+  }
   const prefix = pageOnly ? "HTML and CSS" : scope?.framework ?? "JavaScript";
   return { value: { ...raw, firstVersion: prefix + " — " + raw.firstVersion, demoTarget } };
 }

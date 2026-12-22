@@ -11,16 +11,24 @@ function withStatus(project) {
 async function saveProject(request, response) {
   const brief = validateBrief(request.body?.brief);
   const source = request.body?.source;
-  if (!brief || !["sample", "deepseek"].includes(source)) {
+  const { conceptId, directionId, deliveredMode } = request.body ?? {};
+  const identity = deliveredMode ? { conceptId, directionId, deliveredMode } : {};
+  const validPilot = deliveredMode === "original"
+    ? /^creative-(fitness|personal-finance)-(page|click|update)$/.test(conceptId) &&
+      typeof directionId === "string" && /^[\p{L}\p{N}-]{1,40}$/u.test(directionId)
+    : ["curated", "personalized"].includes(deliveredMode) &&
+      require("../models/beginnerCatalog").approved.some(item => item.conceptId === conceptId && item.directionId === directionId);
+  if (!brief || !["sample", "deepseek", "curated"].includes(source) ||
+      (deliveredMode !== undefined && !validPilot) || (source === "curated") !== (deliveredMode === "curated")) {
     return response.status(400).json({ error: "Provide a complete project recommendation." });
   }
 
   const { db, account } = response.locals;
   const ownerId = account._id;
-  const id = ownerId.toHexString() + ":" + digest(JSON.stringify({ brief, source }));
+  const id = ownerId.toHexString() + ":" + digest(JSON.stringify({ brief, source, ...identity }));
   const project = await db.collection("projects").findOneAndUpdate(
     { _id: id },
-    { $setOnInsert: { ownerId, brief, source, savedAt: new Date(), status: DEFAULT_STATUS } },
+    { $setOnInsert: { ownerId, brief, source, ...identity, savedAt: new Date(), status: DEFAULT_STATUS } },
     { upsert: true, returnDocument: "after", projection: { ownerId: 0 } },
   );
   return response.json({ project: withStatus(project) });

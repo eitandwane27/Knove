@@ -1,0 +1,78 @@
+.idea-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: var(--sky-background);
+  animation: idea-cover 400ms ease-out both;
+}
+
+.idea-reveal .idea-float {
+  animation: idea-float 900ms 400ms ease-in-out infinite alternate;
+}
+
+.idea-reveal .coding-bot {
+  display: block;
+  width: min(13rem, 48vw, 48vh);
+  overflow: visible;
+  animation: idea-peek 400ms ease-out both;
+}
+
+.idea-reveal .bot-head {
+  transform-origin: 119px 116px;
+  transform: translateY(18px) rotate(-9deg);
+}
+
+.idea-reveal .idea-spark {
+  transform-origin: 119px 13px;
+  transform: scale(0);
+  filter: drop-shadow(0 0 8px #ffcf58aa);
+}
+
+/* The brief is mounted under the opaque sky before Mochi celebrates. */
+.idea-reveal[data-ready="true"] {
+  animation: idea-exit 435ms 665ms ease-in-out both;
+
+  .idea-float { animation-play-state: paused; }
+  .coding-bot { animation: idea-away 335ms 660ms ease-in-out both; }
+  .bot-head { animation: idea-tilt 620ms ease-in-out both; }
+  .bot-eyes {
+    transform-origin: 119px 80px;
+    animation: idea-blink 165ms 35ms both;
+  }
+  .happy-eyes { animation: idea-smile 150ms 155ms both; }
+  .idea-spark { animation: idea-pop 570ms 80ms ease-in-out both; }
+  :is(.left-mitt, .right-mitt) { animation: idea-cheer 585ms 65ms ease-in-out both; }
+}
+
+@keyframes idea-cover {
+  from { opacity: 0; }
+  72%, to { opacity: 1; }
+}
+@keyframes idea-float { to { transform: translateY(-7px); } }
+@keyframes idea-peek {
+  from { transform: translateY(20px) scale(.88); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes idea-exit { from { opacity: 1; } to { opacity: 0; } }
+@keyframes idea-away {
+  from { transform: none; opacity: 1; }
+  to { transform: translateY(-8px) scale(.97); opacity: 0; }
+}
+@keyframes idea-tilt {
+  18% { transform: translateY(24px) rotate(-6deg); }
+  57% { transform: translateY(-6px) rotate(2deg); }
+  100% { transform: none; }
+}
+@keyframes idea-blink { to { transform: scaleY(.05); opacity: 0; } }
+@keyframes idea-smile { from { opacity: 0; } to { opacity: 1; } }
+@keyframes idea-pop {
+  from { transform: scale(0) rotate(-35deg); }
+  56% { transform: scale(1.09) rotate(3deg); }
+  to { transform: scale(1); }
+}
+@keyframes idea-cheer {
+  54% { transform: translateY(-47px); }
+  100% { transform: translateY(-40px); }
+}

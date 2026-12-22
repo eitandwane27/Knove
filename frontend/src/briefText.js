@@ -27,7 +27,7 @@ export function splitVersion(text) {
 }
 
 export function starterHeading(firstTask = "") {
-  const heading = /["“]([^"”]+)["”]/.exec(firstTask)?.[1] || "My first page";
+  const heading = /<h1>([^<>]+)<\/h1>/.exec(firstTask)?.[1] || /["“]([^"”]+)["”]/.exec(firstTask)?.[1] || "My first page";
   // This is displayed as text, but the learner may paste it into an HTML file.
   const text = heading.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   return "<h1>" + text + "</h1>";

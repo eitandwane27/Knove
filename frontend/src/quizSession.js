@@ -1,8 +1,10 @@
-import { BRANCHES, INTERESTS, PILOT_INTERESTS, pageOnly, restoreProfile } from "./quizOptions.js";
+import { BRANCHES, INTERESTS, PILOT_INTERESTS, restoreProfile } from "./quizOptions.js";
 import { pilotEnabled } from "./pilot.js";
 import { CHECKLIST, HOME, IDEA } from "./routes.js";
 import { rememberDirection } from "./services/recommendationApi.js";
 
+// Remember all curated ideas across interests and levels, plus recent originals.
+const pilotHistoryLimit = 200 + 32;
 const slots = new Set(["spotlight", "contrast", "story", "prediction", "experiment", "challenge"]);
 const inspired = new Set(Object.keys(INTERESTS).map(id => "inspired-" + id));
 
@@ -19,7 +21,14 @@ function pilotSlot(pair) {
 }
 
 function pilotPair(pair) {
-  if (/^creative-(fitness|personal-finance)$/.test(pair?.conceptId) && typeof pair.directionId === "string"
+  const expanded = /^beginner-(?:fitness|personal-finance)-(guided|page|click|update)-(?:0[1-9]|1\d|20)$/.exec(pair?.conceptId);
+  if (expanded) return expanded[1] === pair.directionId;
+  if (/^beginner-(fitness|personal-finance)-(0[1-9]|[1-3]\d|40)$/.test(pair?.conceptId)) {
+    const index = Number(pair.conceptId.slice(-2)) - 1;
+    return pair.conceptId.includes(index % 10 < 5 ? "fitness" : "personal-finance") &&
+      pair.directionId === ["guided", "page", "click", "update"][Math.floor(index / 10)];
+  }
+  if (/^creative-(fitness|personal-finance)(?:-(?:page|click|update))?$/.test(pair?.conceptId) && typeof pair.directionId === "string"
       && /^[\p{L}\p{N}-]{1,40}$/u.test(pair.directionId)) return true;
   return pilotSlot(pair) || approved.get(pair?.directionId)?.includes(pair.conceptId);
 }
@@ -46,7 +55,7 @@ export function restoreSession(saved, pilot = pilotEnabled) {
     ? result : null;
   const history = pilot && saved?.pilotVersion !== 1 ? null : saved;
   const seen = Array.isArray(history?.seen) ? history.seen.filter(p => pilot ? pilotPair(p) :
-    typeof p?.conceptId === "string" && typeof p.directionId === "string").slice(0,32)
+    typeof p?.conceptId === "string" && typeof p.directionId === "string").slice(0, pilot ? pilotHistoryLimit : 32)
     .map(({ conceptId, directionId }) => ({ conceptId, directionId })) : [];
   const used = Array.isArray(history?.usedFormats) ? history.usedFormats : [];
   const adaptive = saved?.profile?.assessmentVersion === 2;
@@ -71,7 +80,7 @@ export function restoreSession(saved, pilot = pilotEnabled) {
 
 export function answersMatch(profile, previous) {
   return previous?.assessmentVersion === 2 && profile.level === previous.level && Boolean(profile.level)
-    && (pageOnly(profile) || profile.framework === previous.framework)
+    && (profile.level === "beginner" || profile.framework === previous.framework)
     && profile.interest === previous.interest && profile.timeBudget === previous.timeBudget
     && BRANCHES[profile.level].every(({ id }) => profile.skills[id] === previous.skills?.[id]);
 }
@@ -94,7 +103,7 @@ export function rememberResult(session, recommendation, recentIdeas) {
   const { interest } = session.profile;
   return {
     ...session, recommendation, recommendationProfile: session.profile, recommendationSaved: false,
-    seen: rememberDirection(session.seen, recommendation),
+    seen: rememberDirection(session.seen, recommendation, pilot ? pilotHistoryLimit : 32),
     usedFormats: usedSlots([...session.usedFormats, recommendation], pilot),
     ...(pilot ? { recentByInterest: {
       ...session.recentByInterest,

@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { entries, demoFor } = require("../models/beginnerCatalog");
+const { demoFor } = require("../models/beginnerCatalog");
 const { FRAMEWORKS } = require("../models/recommendationProfile");
 const { fixture, reviewedCopy, mockAttempts } = require("../test-support/beginner");
 const { pickBeginner } = require("../services/beginnerMatcher");
@@ -164,32 +164,30 @@ async function request(body) {
   return res;
 }
 
-test("controller checks feasibility, history and key before fetch and maps failures", async t => {
-  const calls = mockAttempts(t, ["wrong-id", "wrong-id", "wrong-id"]);
-  const saved = entries.slice();
-  t.after(() => entries.splice(0, entries.length, ...saved));
-  entries.splice(0, entries.length, ...catalog.map(e => ({ ...e, status: "preview" })));
+test("controller gates the pilot and returns a reviewed fallback even without a key or on timeout", async t => {
+  const { approved } = require("../models/beginnerCatalog");
+  const calls = mockAttempts(t, ["wrong-id", "wrong-id"]);
+  t.mock.method(Math, "random", () => 0.7);
   assert.equal((await request({ ...p, level: "advanced" })).code, 400);
   assert.equal((await request({ ...p, catalog })).code, 422);
-  entries.splice(0, entries.length, ...catalog);
-  assert.equal((await request({ ...p, seen: catalog.filter(e => e.interest === "fitness") })).code, 409);
+  for (const item of approved) item.status = "reviewed";
+  t.after(() => { for (const item of approved) item.status = "preview"; });
+  assert.equal((await request({ ...p, seen: approved.filter(e => e.interest === "fitness") })).code, 409);
   delete process.env.DEEPSEEK_API_KEY;
-  assert.equal((await request(p)).code, 503);
+  assert.equal((await request(p)).data.source, "curated");
   assert.equal(calls.length, 0);
   process.env.DEEPSEEK_API_KEY = "test";
-  assert.equal((await request(p)).code, 502);
-  assert.equal(calls.length, 3);
-  for (const [framework, prefix] of Object.entries({ ...FRAMEWORKS, none: "JavaScript" })) {
-    const { code, data } = await request({ ...p, framework });
-    assert.equal(code, 200);
-    assert.ok(data.brief.firstVersion.startsWith(prefix + " — "));
-    assert.equal(data.source, "deepseek");
-  }
   t.mock.method(AbortSignal, "timeout", ms => {
     assert.equal(ms, 25000);
     return AbortSignal.abort(new DOMException("timeout", "TimeoutError"));
   });
-  assert.equal((await request(p)).code, 504);
+  for (const [framework, prefix] of Object.entries({ ...FRAMEWORKS, none: "JavaScript" })) {
+    const { code, data } = await request({ ...p, framework });
+    assert.equal(code, 200);
+    assert.ok(data.brief.firstVersion.startsWith(prefix + " — "));
+    assert.equal(data.selectedMode, "personalized");
+    assert.equal(data.deliveredMode, "curated");
+  }
 });
 
 test("page copy cannot contradict the selected labels in an edit or optional field", async t => {

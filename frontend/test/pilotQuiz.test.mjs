@@ -19,6 +19,11 @@ for (const mode of ["development", "pilot", "legacy"]) test(mode + " quiz and pr
   const load = async name => (await server.ssrLoadModule("/src/components/" + name + ".jsx")).default;
   const Quiz = await load("QuizForm");
   const level = render(Quiz, { profile, skillIndex: 0 });
+  const interactive = { ...profile, skills: { buildWebPage: "independent", addInteractivity: "independent" } };
+  assert.doesNotMatch(render(Quiz, { profile: interactive }), /Preferred framework|name="framework"/);
+  for (const level of ["intermediate", "advanced"]) {
+    assert.match(render(Quiz, { profile: { ...profile, level } }), /name="framework"/);
+  }
   const prefs = render(Quiz, { profile, ideaHref: "#/quiz/idea", previousIdea: true, remindToSave: mode !== "legacy" });
   assert.match(prefs, /Step 5 of 5.*name="interest".*How much time.*One weekend.*A few weeks.*A month or more/);
   assert.ok(prefs.includes('href="#/quiz/checklist/4"'));
@@ -70,6 +75,23 @@ for (const mode of ["development", "pilot", "legacy"]) test(mode + " quiz and pr
   const saved = render(Brief, { recommendation: { brief: { title: "Counter", firstVersion: "React — Count reps." } }, saved: true });
   assert.match(saved, /Saved project.*Counter.*Count reps\./);
   assert.doesNotMatch(saved, /interests\/|How it works/);
+  assert.doesNotMatch(saved, /brief-level/);
+  for (const [index, row] of ["guided", "page", "click", "update"].entries()) {
+    const focus = ["small page", "responsive page", "preset result", "update a value"][index];
+    const tools = index < 2 ? "HTML and CSS" : "React";
+    for (const deliveredMode of ["curated", "personalized", ...(index ? ["original"] : [])]) {
+      const original = deliveredMode === "original";
+      const html = render(Brief, { saved: original, recommendation: {
+        deliveredMode, conceptId: original ? "creative-personal-finance-" + row : "beginner-fitness-" + row + "-01",
+        directionId: original ? "my-project" : row,
+        brief: { title: "My project", firstVersion: tools + " — Sample" },
+      } });
+      assert.ok(html.includes('<details class="brief-level"><summary><span>Level ' + (index + 1)));
+      assert.ok(html.includes(focus) && html.indexOf(focus) < html.indexOf("What to show"));
+      assert.ok(html.includes(index < 2 ? "HTML and CSS only" : "JavaScript"));
+      if (index >= 2) assert.match(html, /Use React for this project/);
+    }
+  }
   const brief = { title: "Daily Allowance Calculator", realLifeExample: "Show how much to spend until payday.",
     firstVersion: "JavaScript — Enter the money left after bills and days remaining.",
     firstTask: "Add a money field.", demoTarget: "With ₱3,500 and 14 days, expect ₱250 per day." };

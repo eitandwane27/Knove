@@ -1,11 +1,14 @@
 import RestartDialog from "./components/RestartDialog.jsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { toCssTiming, useMotionTokens } from "@animate-ui/react/utils/motion";
 import { animate } from "motion";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useMotionAllowed } from "./landingMotion.js";
 import LandingHero from "./components/LandingHero.jsx";
+import { CodingBot } from "./components/HeroArt.jsx";
+import "./ideaReveal.css";
 import { Wordmark, useIntro } from "./components/LandingIntro.jsx";
 import MyProfile from "./components/MyProfile.jsx";
 import ProjectBrief from "./components/ProjectBrief.jsx";
@@ -35,6 +38,8 @@ export default function App() {
   const [session, setSession] = useState(readSession);
   const [route, setRoute] = useState(readRoute);
   const [submitting, setSubmitting] = useState(false);
+  const [revealing, setRevealing] = useState(false);
+  const reveal = useRef(null);
   const [error, setError] = useState(null);
   const noMatches = ["EXHAUSTED", "NO_FIT"].includes(error?.code);
   const pending = useRef(null);
@@ -50,6 +55,9 @@ export default function App() {
   const [homeOpening, setHomeOpening] = useState(0);
   const landingScroll = useRef(null);
   const motionAllowed = useMotionAllowed();
+  useEffect(() => {
+    if (!motionAllowed) setRevealing(false);
+  }, [motionAllowed]);
   const { transition, shift, spring } = useMotionTokens();
   useLayoutEffect(() => {
     const changed = previousProfile.current !== isProfile;
@@ -174,7 +182,7 @@ export default function App() {
 
   async function submit(event) {
     event.preventDefault();
-    if (pending.current || noMatches || !canRegenerate) return;
+    if (pending.current || revealing || noMatches || !canRegenerate) return;
 
     const controller = new AbortController();
     pending.current = controller;
@@ -184,15 +192,26 @@ export default function App() {
     const { recentIdeas, seen, usedFormats } = historyFor(session);
 
     try {
-      const recommendation = await requestRecommendation(profile, controller.signal, recentIdeas, seen, usedFormats);
-      if (controller.signal.aborted || readRoute() !== currentRoute) return;
+      // Mount the cover before measuring its entrance, even for instant results.
+      if (motionAllowed) flushSync(() => setRevealing(true));
+      const entrance = reveal.current?.getAnimations() ?? [];
+      const [recommendation] = await Promise.all([
+        requestRecommendation(profile, controller.signal, recentIdeas, seen, usedFormats),
+        Promise.allSettled(entrance.map(animation => animation.finished)),
+      ]);
+      if (controller.signal.aborted || readRoute() !== currentRoute) {
+        setRevealing(false);
+        return;
+      }
       setSession(current => current.profile === profile ? rememberResult(current, recommendation, recentIdeas) : current);
       navigate(IDEA);
     } catch (error) {
+      setRevealing(false);
       if (!controller.signal.aborted && readRoute() === currentRoute) setError(error);
     } finally {
       if (pending.current === controller) {
         pending.current = null;
+        if (controller.signal.aborted) setRevealing(false);
         setSubmitting(false);
       }
     }
@@ -200,6 +219,13 @@ export default function App() {
 
   return (
     <>
+      {revealing && motionAllowed && (
+        <div ref={reveal} className="idea-reveal" data-ready={!submitting} aria-hidden="true" onAnimationEnd={event => {
+          if (event.animationName === "idea-exit") setRevealing(false);
+        }}>
+          <div className="idea-float"><CodingBot reveal /></div>
+        </div>
+      )}
       <a className="skip-link" href="#main" onClick={event => {
         event.preventDefault();
         main.current.focus();

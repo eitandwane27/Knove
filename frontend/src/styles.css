@@ -638,8 +638,8 @@ html:has(.project-brief) { overflow-anchor: none; }
   list-style: none;
   font-weight: 600;
 }
-.brief-extras summary::-webkit-details-marker { display: none; }
-.brief-extras summary::after {
+.brief-level summary::-webkit-details-marker, .brief-extras summary::-webkit-details-marker { display: none; }
+.brief-level summary::after, .brief-extras summary::after {
   content: "";
   width: .5rem;
   height: .5rem;
@@ -648,18 +648,18 @@ html:has(.project-brief) { overflow-anchor: none; }
   margin-right: .5rem;
   transform: rotate(45deg);
 }
-.brief-extras details[open] summary::after { transform: rotate(225deg); }
+.brief-level[open] summary::after, .brief-extras details[open] summary::after { transform: rotate(225deg); }
 .brief-extras summary:hover, .brief-extras details[open] summary { color: var(--action); }
 .brief-extras p { margin-bottom: 1rem; }
 .brief-extras code { overflow-wrap: anywhere; }
 .flow-label { display: inline-block; }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion="off"]) {
-    .brief-extras details {
+    .project-brief details {
       interpolate-size: allow-keywords;
       --disclosure: .35s cubic-bezier(.215, .61, .355, 1);
     }
-    .brief-extras details::details-content {
+    .project-brief details::details-content {
       height: 0;
       overflow: hidden;
       opacity: 0;
@@ -667,13 +667,13 @@ html:has(.project-brief) { overflow-anchor: none; }
       transition: height var(--disclosure), opacity var(--disclosure), filter var(--disclosure),
         content-visibility var(--disclosure) allow-discrete;
     }
-    .brief-extras details[open]::details-content {
+    .project-brief details[open]::details-content {
       height: auto;
       opacity: 1;
       filter: none;
       @starting-style { height: 0; opacity: 0; filter: blur(2px); }
     }
-    .brief-extras summary::after { transition: transform var(--disclosure); }
+    .project-brief summary::after { transition: transform var(--disclosure); }
     :is(.brief-actions, .flow-dialog) [data-slot="button"] {
       transition: color .2s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
     }
@@ -1055,3 +1055,34 @@ header .mode-label[data-signup="true"] > span:last-child { transform: translateX
 @media (prefers-reduced-motion: reduce) {
   .choice, .nav-button, .auth-switch { transition: none; }
 }
+
+.brief-level {
+  margin-block-end: 1rem;
+  border-radius: 1.25rem;
+  background: var(--selected);
+  color: var(--action-dark);
+  line-height: 1.45;
+}
+.brief-level summary {
+  cursor: pointer;
+  list-style: none;
+  padding: .75rem 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  font-size: 1rem;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.brief-level summary::after { margin-left: auto; flex: none; }
+.brief-level summary span {
+  flex: none;
+  padding: .3rem .625rem;
+  border-radius: 2rem;
+  background: var(--iris);
+  color: white;
+  font-size: .9375rem;
+}
+.brief-level p { padding: 0 1rem .75rem; text-wrap: pretty; }
+.brief-highlight p { overflow-wrap: anywhere; }

@@ -1,4 +1,5 @@
-const { validateProfile } = require("../models/recommendationProfile");
+const { validateProfile, PILOT_TOPICS } = require("../models/recommendationProfile");
+const { approved } = require("../models/beginnerCatalog");
 const { recommendGuidedProject } = require("../services/recommendationService");
 
 async function createRecommendation(request, response) {
@@ -9,7 +10,8 @@ async function createRecommendation(request, response) {
 
   try {
     // Untrusted tab history can only exclude exact pairs from eligible results.
-    const seen = Array.isArray(request.body.seen) ? request.body.seen.slice(0, 32)
+    const limit = Object.hasOwn(PILOT_TOPICS, profile.interest) ? approved.length + 32 : 32;
+    const seen = Array.isArray(request.body.seen) ? request.body.seen.slice(0, limit)
       .filter(pair => typeof pair?.conceptId === "string" && typeof pair.directionId === "string") : [];
     const recommendation = await recommendGuidedProject(profile, recentIdeas, seen, usedFormats);
     if (recommendation.code) {

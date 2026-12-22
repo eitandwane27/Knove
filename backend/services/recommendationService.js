@@ -10,7 +10,8 @@ const { adaptiveScope, selectAdaptive } = require("./adaptiveMatcher");
 const { adaptiveClaims } = require("./adaptiveClaims");
 const { generateBrief, RetryableDeepSeekError } = require("./deepseekService");
 
-const { pickBeginner } = require("./beginnerMatcher");
+const { reviewedResult, presentation } = require("./pilotBrief");
+const { selectPilot } = require("./beginnerMatcher");
 const { prepareBeginner } = require("./beginnerBrief");
 const { similarIdea } = require("./creativeBeginner");
 
@@ -210,6 +211,12 @@ async function recommendProject(profile, recentIdeas, { selection, inspiration, 
           { selection, inspiration, pick, rejection, previewControl, extendedBudget },
         );
         signal.throwIfAborted();
+        if (pick?.selectedMode === "personalized") {
+          const style = presentation(result);
+          if (style) return reviewedResult(profile, pick, style);
+          rejection = "Choose only a listed palette and type.";
+          continue;
+        }
         if (pick) {
           contentAttempts++;
           const prepared = prepareBeginner(result, { ...pick, scope, recentIdeas });
@@ -248,6 +255,14 @@ async function recommendProject(profile, recentIdeas, { selection, inspiration, 
               pair.conceptId === result.conceptId && pair.directionId === result.directionId)))) {
           rejection = "repeated idea. Choose a different problem and outcome.";
         } else {
+          if (pick?.selectedMode === "original") {
+            if (pick.pool.some(item => similarIdea(brief, [item.title + "\n" + item.description], { compareSettings: false }))) {
+              rejection = "Choose a different task from the reviewed examples.";
+              continue;
+            }
+            return { source: "deepseek", brief, conceptId: result.conceptId, directionId: result.directionId,
+              selectedMode: "original", deliveredMode: "original" };
+          }
           if (pick) {
             const { conceptId, directionId } = result;
             const mode = scope.starter ? "starter" : (pick.creative || pick.entry.original) && "inspired";
@@ -284,19 +299,26 @@ function recommendBeginner(profile, recentIdeas, pick) {
   return recommendProject(profile, recentIdeas, { pick });
 }
 
-function recommendGuidedProject(profile, recentIdeas, seen, usedFormats) {
+async function deliverPilot(profile, recentIdeas, selection) {
+  if (selection.selectedMode !== "curated") {
+    try {
+      return await recommendProject(profile, recentIdeas, {
+        pick: { ...selection, creative: selection.selectedMode === "original" },
+        maxAttempts: 2,
+      });
+    } catch {
+      // The unseen reviewed entry is reserved for this request even on timeout.
+    }
+  }
+  return reviewedResult(profile, selection);
+}
+
+function recommendGuidedProject(profile, recentIdeas = [], seen, usedFormats, random = Math.random) {
   if (profile.assessmentVersion === 2) {
     const pilot = Object.hasOwn(PILOT_TOPICS, profile.interest);
-    const selection = (pilot ? pickBeginner : selectAdaptive)(profile, seen, usedFormats);
+    const selection = pilot ? selectPilot(profile, seen, recentIdeas, random) : selectAdaptive(profile, seen, usedFormats);
     if (!selection.reason) {
-      if (!pilot) return recommendProject(profile, recentIdeas, { selection });
-      const fallback = selection.entry.original ? selection.fallback : selection.entry;
-      return recommendBeginner(profile, recentIdeas, {
-        creative: true, entry: selection.entry, seen: seen ?? [],
-        fallback: fallback && !similarIdea({title:fallback.title,
-          realLifeExample:[fallback.audience, fallback.situation, fallback.need].join(" ")}, recentIdeas)
-          ? fallback : null,
-      });
+      return pilot ? deliverPilot(profile, recentIdeas, selection) : recommendProject(profile, recentIdeas, { selection });
     }
     return { code: selection.reason, error: selection.reason === "NO_FIT"
       ? "No project fits these answers yet. Try changing your preferences."
