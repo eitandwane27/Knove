@@ -1,4 +1,6 @@
 node_modules/
+.wrangler/
+.dev.vars*
 frontend/dist/
 # Local configuration and credentials
 .env

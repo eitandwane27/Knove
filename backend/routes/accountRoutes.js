@@ -16,7 +16,7 @@ function createAccountRoutes(getDatabase) {
 
   async function loadDatabase(_request, response, next) {
     response.set("Cache-Control", "no-store");
-    response.locals.db = await getDatabase();
+    response.locals.db = await getDatabase(response);
     next();
   }
 
@@ -24,7 +24,7 @@ function createAccountRoutes(getDatabase) {
     response.set("Cache-Control", "no-store");
     const key = sessionKey(request);
     if (key) {
-      response.locals.db = await getDatabase();
+      response.locals.db = await getDatabase(response);
       response.locals.account = await findAccount(response.locals.db, key);
       if (response.locals.account) return next();
     }

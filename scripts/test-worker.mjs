@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import { unstable_dev } from "wrangler";
+import fixtures from "../backend/test-support/beginner.js";
+
+const worker = await unstable_dev("backend/worker.mjs", {
+  local: true, port: 0, experimental: { disableExperimentalWarning: true },
+  vars: { NODE_ENV: "production", DEEPSEEK_API_KEY: "", MONGODB_URI: "" },
+});
+try {
+  const post = (path, body) => worker.fetch("/api/" + path, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  assert.equal((await worker.fetch("/api/health")).status, 200);
+  assert.equal((await worker.fetch("/api/projects")).status, 401);
+  assert.equal((await post("auth/login", {})).status, 503);
+  assert.equal((await post("recommend", fixtures.fixture("gaming", "guided"))).status, 400);
+  for (const interest of ["fitness", "personal-finance"]) {
+    for (const row of ["guided", "page", "click", "update"]) {
+      const response = await post("recommend", fixtures.fixture(interest, row));
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).source, "curated");
+    }
+  }
+  console.log("Worker API smoke tests passed");
+} finally {
+  await worker.stop();
+}

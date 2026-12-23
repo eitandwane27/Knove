@@ -19,3 +19,29 @@ Expand the brief to see how to test your work, which skills you’ll practice, a
 ## Keep track of your projects
 
 You can take the quiz and explore ideas without an account. Sign in to save a project, reopen its full brief from your profile, and update its status as you build.
+
+## Run the staging API in Cloudflare Workers locally
+
+Use Node 24. From the repository root, run the following commands.
+
+```sh
+npm ci
+npm --prefix backend ci
+npm --prefix backend test
+npm run test:worker
+npm run check:worker
+npm run dev:worker
+```
+
+The local Worker serves the API only. Check `/api/health` on the URL Wrangler prints.
+The smoke test uses empty credentials and exercises curated recommendations.
+The bundle check is a dry run. Neither command publishes the Worker.
+
+For integration testing, put a staging `MONGODB_URI` and `DEEPSEEK_API_KEY` in an ignored
+`.dev.vars` file at the repository root. Use a separate staging cluster because the
+backend selects the `knove` database and creates indexes. For hosted testing use
+Worker runtime secrets on `knove-dev`. Keep production credentials separate.
+
+Before release, verify Atlas connectivity, signup, login, saved projects and live
+recommendations on staging. Local Workers testing does not enforce the hosted
+free CPU budget. Check CPU usage on signup and login with the existing scrypt settings.

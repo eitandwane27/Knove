@@ -5,7 +5,7 @@ const { getDatabase } = require("./config/database");
 const { createAccountRoutes } = require("./routes/accountRoutes");
 const recommendationRoutes = require("./routes/recommendationRoutes");
 
-function createApp() {
+function createApp({ database = getDatabase } = {}) {
   require("./models/beginnerCatalog").enableBeginnerPilot();
   const app = express();
   app.get("/api/health", (_request, response) => {
@@ -13,7 +13,7 @@ function createApp() {
   });
 
   app.use("/api", recommendationRoutes);
-  app.use("/api", createAccountRoutes(getDatabase));
+  app.use("/api", createAccountRoutes(database));
   return app;
 }
 
