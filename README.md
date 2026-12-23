@@ -53,27 +53,42 @@ Clerk handles Google, email and password, verification, recovery and sessions. N
 and user ID. Legacy MongoDB accounts and projects are untouched and inaccessible
 via Clerk until separately migrated with proof of ownership. Never link by username.
 
-## Run the staging API in Cloudflare Workers locally
+## Run Knove in Cloudflare Workers locally
 
 Use Node 24. From the repository root, run the following commands.
 
 ```sh
 npm ci
 npm --prefix backend ci
+npm --prefix frontend ci
 npm --prefix backend test
 npm run test:worker
 npm run check:worker
 npm run dev:worker
 ```
 
-The local Worker serves the API only. Check `/api/health` on the URL Wrangler prints.
-The smoke test uses empty credentials and exercises curated recommendations.
+The local Worker serves the built site and API at the URL Wrangler prints.
+Add that exact origin to `CLERK_AUTHORIZED_PARTIES` in `.dev.vars` for local sign-in.
+The smoke test checks the site, callback route and API with database and AI credentials disabled.
 The bundle check is a dry run. Neither command publishes the Worker.
 
 For integration testing, put a staging `MONGODB_URI` and `DEEPSEEK_API_KEY` in an ignored
 `.dev.vars` file at the repository root. Use a separate staging cluster because the
 backend selects the `knove` database and creates indexes. For hosted testing use
-Worker runtime secrets on `knove-dev`. Keep production credentials separate.
+Worker runtime secrets. Keep production credentials separate.
+
+## Deploy a test build from GitHub
+
+Use the repository root on `dev`, Worker name `knove`, build command
+`npm run build:cloudflare` and deploy command `npx wrangler deploy`.
+Set `VITE_CLERK_PUBLISHABLE_KEY` in the **build** variables before building.
+Without it, sign-in is disabled until a rebuild.
+
+In Worker **runtime** settings, set `CLERK_ISSUER` for the same Clerk instance
+and `CLERK_AUTHORIZED_PARTIES` to the exact deployed HTTPS origin without a trailing slash.
+Add `MONGODB_URI` as a secret and optionally `DEEPSEEK_API_KEY` for AI recommendations.
+Local env files are ignored by Git. Verify the hosted Worker can reach Atlas
+before relying on saved projects. The developer machine's IP rule only covers local access.
 
 Before release, verify Atlas connectivity, signup, login, saved projects and live
 recommendations on staging. Local Workers testing does not enforce the hosted

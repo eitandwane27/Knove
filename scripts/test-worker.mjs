@@ -10,7 +10,17 @@ try {
   const post = (path, body) => worker.fetch("/api/" + path, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
-  assert.equal((await worker.fetch("/api/health")).status, 200);
+  const navigate = { headers: { "Sec-Fetch-Mode": "navigate" } };
+  const home = await worker.fetch("/", navigate);
+  assert.equal(home.status, 200);
+  const html = await home.text();
+  assert.match(html, /<title>Knove/);
+  assert.equal(await (await worker.fetch("/sso-callback", navigate)).text(), html);
+  const script = html.match(/src="(\/assets\/[^"]+\.js)"/);
+  assert.ok(script);
+  assert.match((await worker.fetch(script[1])).headers.get("content-type"), /javascript/);
+  assert.deepEqual(await (await worker.fetch("/api/health", navigate)).json(), { status: "ok" });
+  assert.equal((await worker.fetch("/api/missing", navigate)).status, 404);
   assert.equal((await worker.fetch("/api/projects")).status, 401);
   assert.equal((await post("auth/login", {})).status, 404);
   assert.equal((await post("auth/signup", {})).status, 404);
@@ -23,7 +33,7 @@ try {
       assert.equal((await response.json()).source, "curated");
     }
   }
-  console.log("Worker API smoke tests passed");
+  console.log("Worker frontend, OAuth callback routing and API smoke tests passed");
 } finally {
   await worker.stop();
 }
