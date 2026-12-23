@@ -3,14 +3,23 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createServer } from "vite";
+import { build, createServer } from "vite";
 import { PILOT_INTERESTS } from "../src/quizOptions.js";
 
 const render = (component, props) => renderToStaticMarkup(createElement(component, props));
 const profile = { level: "beginner", skills: {}, interest: "fitness" };
 const ids = ["gym","bills","schedule","subscriptions","sets","split","barbell","allowance","budget"];
 
-for (const mode of ["development", "pilot", "legacy"]) test(mode + " quiz and previews", async t => {
+test("the production bundle enables the beginner pilot", async () => {
+  const { output } = await build({
+    configFile: false, mode: "production", logLevel: "silent",
+    build: { write: false, ssr: fileURLToPath(new URL("../src/pilot.js", import.meta.url)) },
+  });
+  const bundle = await import("data:text/javascript," + encodeURIComponent(output[0].code));
+  assert.equal(bundle.pilotEnabled, true);
+});
+
+for (const mode of ["development", "production", "legacy"]) test(mode + " quiz and previews", async t => {
   const server = await createServer({
     mode, root: fileURLToPath(new URL("../", import.meta.url)),
     server: { middlewareMode: true, hmr: false, watch: null }, appType: "custom",

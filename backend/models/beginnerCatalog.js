@@ -167,13 +167,17 @@ function entryKey(entry) {
   return [entry.interest, entry.row, entry.conceptId, entry.directionId].join(":");
 }
 
-// Local sign-off covers only the listed revisions. Production keeps its own release gate.
-function enableLocalBeginnerCatalog() {
+// Only the curated pilot is released. Draft entries use separate local approvals.
+function enableBeginnerPilot() {
   for (const item of pilotProjects) item.status = "reviewed";
+}
+
+function enableLocalBeginnerCatalog() {
+  enableBeginnerPilot();
   const approvals = require("./beginnerLocalApprovals.json");
   for (const item of entries) {
     if (item.status === "preview" && approvals[entryKey(item)] === item.revision) item.status = "reviewed";
   }
 }
 
-module.exports = { approved: pilotProjects, enableLocalBeginnerCatalog, entries, entryKey, demoFor };
+module.exports = { approved: pilotProjects, enableBeginnerPilot, enableLocalBeginnerCatalog, entries, entryKey, demoFor };

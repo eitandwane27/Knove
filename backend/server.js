@@ -6,6 +6,7 @@ const { createAccountRoutes } = require("./routes/accountRoutes");
 const recommendationRoutes = require("./routes/recommendationRoutes");
 
 function createApp() {
+  require("./models/beginnerCatalog").enableBeginnerPilot();
   const app = express();
   app.get("/api/health", (_request, response) => {
     response.json({ status: "ok" });
@@ -26,7 +27,7 @@ if (require.main === module) {
   const port = Number(process.env.PORT || 3001);
   // On Windows a wildcard listener can coexist with a stale server at Vite's IPv4 target.
   const host = process.env.NODE_ENV === "production" ? undefined : "127.0.0.1";
-  if (host === "127.0.0.1") require("./models/beginnerCatalog").enableLocalBeginnerCatalog();
+
   createApp().listen(port, host, (error) => {
     if (error) throw error;
     console.log(host ? `Knove API listening on http://${host}:${port}` : `Knove API listening on port ${port}`);
