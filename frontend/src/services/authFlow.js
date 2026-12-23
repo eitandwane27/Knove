@@ -40,7 +40,8 @@ export async function submitAuth(mode, fields, auth) {
       const { error } = await signIn.create({ identifier: fields.email.trim() });
       if (error?.code === "form_identifier_not_found") return "signup";
       if (error) throw new Error(error.longMessage || error.message || "Please try again.");
-      return "login";
+      await check(signIn.password({ identifier: fields.email.trim(), password }));
+      break;
     }
     case "signup":
       await check(signUp.create({ emailAddress: fields.email.trim(), password }));
@@ -48,9 +49,6 @@ export async function submitAuth(mode, fields, auth) {
       return "verify";
     case "verify":
       await check(signUp.verifications.verifyEmailCode({ code }));
-      break;
-    case "login":
-      await check(signIn.password({ identifier: fields.email.trim(), password }));
       break;
     case "device":
       await check(signIn.mfa.verifyEmailCode({ code }));

@@ -7,8 +7,7 @@ import { FlowButton } from "./FlowMotion.jsx";
 
 const steps = {
   email: ["Welcome to Knove", "Continue"],
-  login: ["Welcome back", "Sign in"],
-  signup: ["Create a password", "Create account"],
+  signup: ["Confirm your password", "Create account"],
   verify: ["Verify your email", "Verify email"],
   device: ["Confirm it’s you", "Sign in"],
   recover: ["Check your email", "Verify code"],
@@ -51,6 +50,7 @@ export function AuthForm({ savingIdea, onDismiss, signIn, signUp }) {
     const form = event.currentTarget;
     const fields = { ...Object.fromEntries(new FormData(form)), email: email.trim() };
     const intent = event.nativeEvent.submitter?.name;
+    if (intent === "forgot" && !form.elements.email.reportValidity()) return;
     const auth = {
       signIn, signUp,
       beforeFinalize() { pendingSave.current = !!savingIdea; },
@@ -106,24 +106,22 @@ export function AuthForm({ savingIdea, onDismiss, signIn, signUp }) {
       </FlowButton>
         <div className="auth-divider">or</div>
       </>}
-      <form key={mode} onSubmit={submit}>
-        {entry ? (
-          <label className="auth-field">Email address
-            <input name="email" type="email" autoComplete="email" required value={email}
-              onChange={event => setEmail(event.target.value)} disabled={busy} />
-          </label>
-        ) : code ? (
+      <form key={entry || mode === "signup" ? "credentials" : mode} onSubmit={submit}>
+        {code ? (
           <label className="auth-field">Verification code
             <input autoFocus name="code" inputMode="numeric" autoComplete="one-time-code" required disabled={busy} />
           </label>
         ) : <>
-          <input type="hidden" name="email" autoComplete="username" value={email} />
+          {entry ? <label className="auth-field">Email address
+            <input name="email" type="email" autoComplete="username" required value={email}
+              onChange={event => setEmail(event.target.value)} disabled={busy} />
+          </label> : <input type="hidden" name="email" autoComplete="username" value={email} />}
           <label className="auth-field">{mode === "reset" ? "New password" : "Password"}
-            <input autoFocus name="password" type="password" required disabled={busy}
+            <input autoFocus={mode === "reset"} name="password" type="password" required disabled={busy}
               autoComplete={create ? "new-password" : "current-password"} />
           </label>
           {create && <label className="auth-field">Confirm password
-            <input name="confirm" type="password" required autoComplete="new-password" disabled={busy} />
+            <input autoFocus name="confirm" type="password" required autoComplete="new-password" disabled={busy} />
           </label>}
         </>}
         {mode === "signup" && <div id="clerk-captcha" />}
@@ -133,7 +131,7 @@ export function AuthForm({ savingIdea, onDismiss, signIn, signUp }) {
         <FlowButton type="submit" disabled={!configured || busy} className="btn btn--primary">
           {busy ? "Please wait…" : action}
         </FlowButton>
-        {(mode === "login" || code) && <FlowButton type="submit" formNoValidate
+        {(entry || code) && <FlowButton type="submit" formNoValidate
           name={code ? "resend" : "forgot"} className="auth-switch" disabled={busy}>
           {code ? "Resend code" : "Forgot password?"}
         </FlowButton>}

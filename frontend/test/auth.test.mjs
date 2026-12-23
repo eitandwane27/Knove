@@ -33,7 +33,7 @@ test("all project operations obtain the current Clerk session token", async t =>
   assert.deepEqual(requests, ["Bearer test1", "Bearer test2", "Bearer test3"]);
 });
 
-test("Google and name dialogs retain the mascot with a single email field at entry", async t => {
+test("Google and name dialogs retain the mascot with email and password together", async t => {
   const { createServer } = await import("vite");
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
@@ -45,7 +45,9 @@ test("Google and name dialogs retain the mascot with a single email field at ent
   assert.match(login, /Continue with Google/);
   assert.match(login, /Continue as guest/);
   assert.match(login, /type="email"/);
-  assert.doesNotMatch(login, /type="password"/);
+  assert.match(login, /type="email".*type="password"/s);
+  assert.match(login, /Forgot password/);
+  assert.doesNotMatch(login, /Confirm password/);
   const session = { user: { firstName: "Alex" } };
   const welcome = renderToStaticMarkup(createElement(NameDialog, { session }));
   assert.match(welcome, /Welcome aboard!/);
@@ -91,13 +93,13 @@ test("email login and new device verification", async t => {
   const { signIn } = auth;
   const fields = { email: "alex@example.org", password: "test phrase" };
   signIn.status = "needs_client_trust";
-  assert.equal(await submitAuth("login", fields, auth), "device");
+  assert.equal(await submitAuth("email", fields, auth), "device");
   assert.equal(signIn.password.mock.calls[0].arguments[0].identifier, fields.email);
   assert.equal(signIn.mfa.sendEmailCode.mock.callCount(), 1);
   assert.equal(signIn.finalize.mock.callCount(), 0);
   signIn.status = "complete";
   assert.equal(await submitAuth("device", { code: "123456" }, auth), "complete");
-  assert.equal(await submitAuth("login", fields, auth), "complete");
+  assert.equal(await submitAuth("email", fields, auth), "complete");
   assert.equal(signIn.finalize.mock.callCount(), 2);
 });
 
@@ -116,8 +118,10 @@ test("password recovery verifies a code and revokes other sessions", async t => 
 
 test("only a missing identifier switches to registration", async t => {
   const auth = mockAuth(t);
-  const fields = { email: " alex@example.org " };
-  assert.equal(await submitAuth("email", fields, auth), "login");
+  const fields = { email: " alex@example.org ", password: "test phrase" };
+  auth.signIn.status = "complete";
+  assert.equal(await submitAuth("email", fields, auth), "complete");
+  assert.deepEqual(auth.signIn.password.mock.calls[0].arguments[0], { identifier: "alex@example.org", password: fields.password });
   assert.equal(auth.signIn.create.mock.calls[0].arguments[0].identifier, "alex@example.org");
   auth.signIn.create.mock.mockImplementationOnce(async () => ({ error: { code: "form_identifier_not_found" } }));
   assert.equal(await submitAuth("email", fields, auth), "signup");

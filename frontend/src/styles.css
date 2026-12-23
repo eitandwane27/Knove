@@ -1093,3 +1093,6 @@ dialog .quiz-actions { margin-block-start: .625rem; }
   .auth-dialog .coding-bot { width: 4rem; margin-bottom: .25rem; }
   .auth-dialog .google-button { margin-top: .75rem; }
 }
+
+.auth-dialog .auth-divider + form { gap: .875rem; }
+.auth-dialog .auth-divider + form .auth-switch { margin: -.5rem 0; }
