@@ -66,12 +66,12 @@ function ProjectRow({ project, onUpdate }) {
 }
 
 export default function MyProfile({ projectId, finderRoute }) {
-  const { clerk, ready, user } = useAccount();
+  const { clerk, ready, user, displayName, editName, profileError } = useAccount();
   const moving = useMotionAllowed();
   const { spring, transition } = useMotionTokens();
   const [library, setLibrary] = useState(null);
   const [error, setError] = useState(null);
-  const [authMode, setAuthMode] = useState(null);
+  const [showAuth, setShowAuth] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [loadVersion, setLoadVersion] = useState(0);
   const briefHeading = useRef(null);
@@ -144,10 +144,14 @@ export default function MyProfile({ projectId, finderRoute }) {
         </motion.div>
       )}
       <header className="profile-overview">
-        {library && <motion.span className="profile-avatar" aria-hidden="true" {...reveal()}>{user.username?.slice(0, 2)}</motion.span>}
+        {library && <motion.span className="profile-avatar" aria-hidden="true" {...reveal()}>{user.imageUrl ? <img src={user.imageUrl} alt="" /> : displayName.slice(0, 2)}</motion.span>}
         <div>
           <h1 id="profile-title" tabIndex={-1}>My profile</h1>
-          {library && <p>{user.username}</p>}
+          {library && <>
+            <p>{displayName} <button className="auth-switch edit-name" type="button" onClick={editName}>Edit name</button></p>
+            <p>{user.primaryEmailAddress?.emailAddress}</p>
+            {profileError && <p role="alert">{profileError}</p>}
+          </>}
         </div>
         {user && <FlowButton className="btn btn--secondary" type="button" disabled={signingOut} onClick={logout}><FlowLabel>{signingOut ? "Signing out…" : "Sign out"}</FlowLabel></FlowButton>}
       </header>
@@ -192,8 +196,7 @@ export default function MyProfile({ projectId, finderRoute }) {
         <>
           <motion.p {...reveal(0.04)}>Sign in to reopen your saved projects and update their status.</motion.p>
           <motion.div className="profile-access" {...reveal(0.12)}>
-            <FlowButton className="btn btn--primary" type="button" onClick={() => setAuthMode("login")}>Sign in</FlowButton>
-            <FlowButton className="btn btn--secondary" type="button" onClick={() => setAuthMode("signup")}>Create an account</FlowButton>
+            <FlowButton className="btn btn--primary" type="button" onClick={() => setShowAuth(true)}>Sign in</FlowButton>
           </motion.div>
         </>
       ) : error ? (
@@ -202,16 +205,7 @@ export default function MyProfile({ projectId, finderRoute }) {
           <FlowButton className="btn btn--secondary" type="button" onClick={refresh}>Try again</FlowButton>
         </>
       ) : <FlowNotice role="status">Loading saved projects…</FlowNotice>}
-      {authMode && (
-        <AuthDialog
-          initialMode={authMode}
-          onSuccess={() => {
-            setAuthMode(null);
-            refresh();
-          }}
-          onDismiss={() => setAuthMode(null)}
-        />
-      )}
+      {showAuth && <AuthDialog onDismiss={() => setShowAuth(false)} />}
     </section>
     </ReducedMotionConfig>
   );

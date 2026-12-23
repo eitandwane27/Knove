@@ -911,7 +911,6 @@ dialog .quiz-actions { margin-block-start: .625rem; }
     &::before { animation: dialog-pop 320ms cubic-bezier(.3, 0, .2, 1); }
     .coding-bot { animation: dialog-hop 420ms ease-in-out; transform-origin: bottom; }
     &[data-closing] { animation: dialog-out 240ms both; }
-    header .mode-label > span { transition: transform 480ms cubic-bezier(.55, 0, .18, 1); }
     [data-mascot-cue] .coding-bot { animation: account-hop 560ms ease-in-out; }
     [data-mascot-cue="login"] { --hop-direction: -1; }
   }
@@ -946,15 +945,8 @@ dialog .quiz-actions { margin-block-start: .625rem; }
   .restart-actions .btn--secondary:hover { background: var(--selected); }
   .restart-actions .btn--primary:hover { background: var(--action-dark); }
 }
-.mode-label { display: grid; overflow: clip; }
-.mode-label > span { grid-area: 1 / 1; align-content: center; }
-header .mode-label > span:last-child { transform: translateX(100%); }
-header .mode-label[data-signup="true"] > span:first-child { transform: translateX(-100%); }
-header .mode-label[data-signup="true"] > span:last-child { transform: translateX(0); }
-.auth-dialog button .mode-label > [aria-hidden="true"] { visibility: hidden; }
 .auth-dialog header p { margin-top: .375rem; text-wrap: balance; }
 .auth-dialog form { display: grid; gap: 1.25rem; margin-top: 1.5rem; text-align: start; }
-.auth-dialog fieldset { display: grid; gap: 1rem; }
 .auth-field { display: grid; gap: .375rem; font-weight: 600; cursor: text; }
 .auth-field:focus-within > span { color: var(--iris); }
 .auth-dialog input {
@@ -1003,14 +995,11 @@ header .mode-label[data-signup="true"] > span:last-child { transform: translateX
   color: var(--muted);
 }
 .auth-switch { margin-top: .5rem; padding: .5rem 0; }
-.auth-switch strong { color: var(--iris); font-weight: 600; }
-.auth-dialog form .auth-switch { justify-self: end; margin: -.75rem 0; }
-.auth-dialog #clerk-captcha:empty { display: none; }
 .auth-dialog [role="alert"] { color: var(--error); }
-@media (max-height: 800px) {
-  .auth-dialog:has(input[name="confirm"]) .coding-bot { width: 4rem; margin-bottom: .25rem; }
-  .auth-dialog fieldset { gap: .625rem; }
-}
+.auth-dialog .google-button { width: 100%; margin: 1.5rem 0 .5rem; gap: .625rem; }
+.profile-avatar img { width: 100%; border-radius: inherit; }
+.profile-overview p { overflow-wrap: anywhere; }
+.profile-overview .edit-name { color: var(--iris); margin: 0 0 0 .375rem; font-size: 1rem; }
 .dialog-close {
   position: absolute;
   inset: .75rem .75rem auto auto;
@@ -1022,7 +1011,7 @@ header .mode-label[data-signup="true"] > span:last-child { transform: translateX
 @media (hover: hover) {
   .dialog-close:enabled:hover { background: var(--selected); color: var(--ink); }
   .auth-switch:enabled:hover strong { text-decoration: underline; text-underline-offset: .2em; }
-  .auth-dialog .btn:enabled:hover { background: var(--action-dark); }
+  .auth-dialog .btn--primary:enabled:hover { background: var(--action-dark); }
 }
 @media (height < 38rem) {
   .flow-dialog .coding-bot { display: none; }

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAccount } from "../Account.jsx";
 import { PROFILE } from "../routes.js";
 import { saveProject } from "../services/projectsApi.js";
+import { consumeSaveIntent } from "../services/authFlow.js";
 import AuthDialog from "./AuthDialog.jsx";
 import { FlowButton, FlowLabel, FlowNotice } from "./FlowMotion.jsx";
 
@@ -9,13 +10,22 @@ export default function SaveProject({
   recommendation, saved, onSaved, onStartOver, editHref, onAnother, generating, generationError, incomplete, noMatches, remindToSave,
 }) {
   const { clerk, ready } = useAccount();
-  const [showSignup, setShowSignup] = useState(false);
+  const [showAuth, setShowAuth] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (!ready) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("resumeSave")) return;
+    url.searchParams.delete("resumeSave");
+    window.history.replaceState(window.history.state, "", url);
+    if (clerk?.session && !saved && consumeSaveIntent()) save();
+  }, [ready, clerk, saved]);
+
   async function save() {
     if (saving || !ready) return;
-    if (!clerk?.session) return setShowSignup(true);
+    if (!clerk?.session) return setShowAuth(true);
     setSaving(true);
     setError("");
     try {
@@ -23,7 +33,7 @@ export default function SaveProject({
       await saveProject(recommendation, session);
       onSaved(recommendation, session.user.id);
     } catch (err) {
-      if (err.status === 401 && !clerk.session) setShowSignup(true);
+      if (err.status === 401 && !clerk.session) setShowAuth(true);
       else setError(err.message);
     } finally {
       setSaving(false);
@@ -59,17 +69,7 @@ export default function SaveProject({
         {noMatches && !saved && <a href={"#" + PROFILE}>View saved projects</a>}
         <FlowButton type="button" disabled={saving || generating} onClick={onStartOver}>Start over</FlowButton>
       </div>
-      {showSignup && (
-        <AuthDialog
-          initialMode="signup"
-          description="Save this project and find it later in My profile."
-          onSuccess={() => {
-            setShowSignup(false);
-            save();
-          }}
-          onDismiss={() => setShowSignup(false)}
-        />
-      )}
+      {showAuth && <AuthDialog savingIdea onDismiss={() => setShowAuth(false)} />}
     </>
   );
 }

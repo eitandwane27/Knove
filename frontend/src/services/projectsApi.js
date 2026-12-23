@@ -37,3 +37,11 @@ export function listProjects(signal, session) {
 export function updateProjectStatus(id, status, session) {
   return sendJson("/projects/" + encodeURIComponent(id), "PATCH", { status }, session);
 }
+
+export function loadProfile(signal, session) {
+  return request("/profile", { signal }, session);
+}
+
+export function saveName(displayName, session) {
+  return sendJson("/profile", "PUT", { displayName }, session);
+}

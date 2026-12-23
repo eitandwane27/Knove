@@ -22,6 +22,23 @@ function createAccountRoutes(getDatabase) {
     next();
   }
 
+  router.get("/profile", requireAccount, async (_request, response) => {
+    const { db, account } = response.locals;
+    const profile = await db.collection("profiles").findOne({ _id: account._id });
+    response.json({ displayName: profile?.displayName ?? null });
+  });
+
+  router.put("/profile", json, requireAccount, async (request, response) => {
+    const { db, account } = response.locals;
+    const name = request.body?.displayName;
+    if (typeof name !== "string" || !name.trim() || name.trim().length > 40 || /[\x00-\x1f\x7f]/.test(name)) {
+      return response.status(400).json({ error: "Enter a name with 1 to 40 characters." });
+    }
+    const displayName = name.trim();
+    await db.collection("profiles").updateOne({ _id: account._id }, { $set: { displayName } }, { upsert: true });
+    response.json({ displayName });
+  });
+
   router.post("/projects", json, requireAccount, saveProject);
   router.get("/projects", requireAccount, listProjects);
   router.patch("/projects/:id", json, requireAccount, updateProjectStatus);
