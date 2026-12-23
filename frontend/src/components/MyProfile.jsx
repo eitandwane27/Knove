@@ -110,7 +110,8 @@ export default function MyProfile({ projectId, finderRoute }) {
     setSigningOut(true);
     setError(null);
     try {
-      await clerk.signOut({ redirectUrl: window.location.href });
+      // A same-hash redirect can leave Clerk waiting for a page navigation.
+      await clerk.signOut(() => window.location.reload());
     } catch (err) {
       setError(err);
     } finally {
