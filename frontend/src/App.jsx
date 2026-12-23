@@ -1,4 +1,5 @@
 import RestartDialog from "./components/RestartDialog.jsx";
+import { useAccount } from "./Account.jsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { toCssTiming, useMotionTokens } from "@animate-ui/react/utils/motion";
@@ -36,6 +37,8 @@ function readRoute() {
 
 export default function App() {
   const [session, setSession] = useState(readSession);
+  const { user } = useAccount();
+  const saved = session.recommendationSaved && !!user && session.savedBy === user.id;
   const [route, setRoute] = useState(readRoute);
   const [submitting, setSubmitting] = useState(false);
   const [revealing, setRevealing] = useState(false);
@@ -88,7 +91,7 @@ export default function App() {
   const finderRoute = inProfile ? resolveScreen("", session).route : currentRoute;
   const ideaHref = session.recommendation && `#${IDEA}`;
   const previousIdea = Boolean(ideaHref) && !answersMatch(session.profile, session.recommendationProfile);
-  const remindToSave = pilotEnabled && previousIdea && !session.recommendationSaved;
+  const remindToSave = pilotEnabled && previousIdea && !saved;
   const canRegenerate = session.profile.interest && session.profile.timeBudget && firstMissingStep(session.profile) === -1;
   useEffect(() => {
     function syncRoute() {
@@ -170,13 +173,13 @@ export default function App() {
   }
 
   function startOver() {
-    if (session.recommendation && !session.recommendationSaved) setConfirmRestart(true);
+    if (session.recommendation && !saved) setConfirmRestart(true);
     else restartQuiz();
   }
 
-  function markRecommendationSaved(recommendation) {
+  function markRecommendationSaved(recommendation, savedBy) {
     setSession(current => current.recommendation === recommendation
-      ? { ...current, recommendationSaved: true }
+      ? { ...current, recommendationSaved: true, savedBy }
       : current);
   }
 
@@ -245,7 +248,7 @@ export default function App() {
       </header>
       <main id="main" className={isLanding ? "flow-main landing" : "flow-main"} ref={main} tabIndex={-1}>
         {inProfile ? (
-          <MyProfile projectId={projectId} finderRoute={finderRoute} />
+          <MyProfile key={user?.id ?? "guest"} projectId={projectId} finderRoute={finderRoute} />
         ) : currentRoute === IDEA ? (
           <ProjectBrief
             key={session.recommendation.brief.title}
@@ -259,7 +262,7 @@ export default function App() {
               generating={submitting}
               generationError={error?.message}
               recommendation={session.recommendation}
-              saved={session.recommendationSaved}
+              saved={saved}
               onSaved={markRecommendationSaved}
               onStartOver={startOver}
               editHref={`#${PREFERENCES}`}

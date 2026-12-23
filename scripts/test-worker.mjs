@@ -12,7 +12,9 @@ try {
   });
   assert.equal((await worker.fetch("/api/health")).status, 200);
   assert.equal((await worker.fetch("/api/projects")).status, 401);
-  assert.equal((await post("auth/login", {})).status, 503);
+  assert.equal((await post("auth/login", {})).status, 404);
+  assert.equal((await post("auth/signup", {})).status, 404);
+  assert.equal((await post("projects", {})).status, 401);
   assert.equal((await post("recommend", fixtures.fixture("gaming", "guided"))).status, 400);
   for (const interest of ["fitness", "personal-finance"]) {
     for (const row of ["guided", "page", "click", "update"]) {

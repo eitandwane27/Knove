@@ -1004,6 +1004,13 @@ header .mode-label[data-signup="true"] > span:last-child { transform: translateX
 }
 .auth-switch { margin-top: .5rem; padding: .5rem 0; }
 .auth-switch strong { color: var(--iris); font-weight: 600; }
+.auth-dialog form .auth-switch { justify-self: end; margin: -.75rem 0; }
+.auth-dialog #clerk-captcha:empty { display: none; }
+.auth-dialog [role="alert"] { color: var(--error); }
+@media (max-height: 800px) {
+  .auth-dialog:has(input[name="confirm"]) .coding-bot { width: 4rem; margin-bottom: .25rem; }
+  .auth-dialog fieldset { gap: .625rem; }
+}
 .dialog-close {
   position: absolute;
   inset: .75rem .75rem auto auto;

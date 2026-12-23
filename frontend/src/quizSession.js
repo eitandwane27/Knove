@@ -65,6 +65,7 @@ export function restoreSession(saved, pilot = pilotEnabled) {
     recommendation,
     recommendationProfile: recommendation ? saved.recommendationProfile ?? saved.profile : null,
     recommendationSaved: Boolean(recommendation && saved.recommendationSaved === true),
+    savedBy: recommendation && typeof saved.savedBy === "string" ? saved.savedBy : null,
     ...(pilot ? {
       pilotVersion: 1,
       recentByInterest: Object.fromEntries(Object.keys(PILOT_INTERESTS).map(id =>

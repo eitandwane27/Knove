@@ -1,24 +1,30 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { validateCredentials } = require("../models/account");
-const { hashPassword, checkPassword } = require("../services/accountService");
+const { generateKeyPair, SignJWT } = require("jose");
+const { getAccount, createVerifier } = require("../services/clerk");
 
-test("normalizes the username and accepts short passwords without trimming them", () => {
-  const password = "short! ";
-  assert.deepEqual(validateCredentials({ username: " Alex_123 ", password }), {
-    username: "Alex_123",
-    usernameKey: "alex_123",
-    password,
-  });
-  assert.ok(validateCredentials({ username: "Alex_123", password: "" }).error);
-  assert.ok(validateCredentials({ username: "Alex_123", password: "x".repeat(129) }).error);
+const config = { CLERK_ISSUER: "https://knove.example", CLERK_AUTHORIZED_PARTIES: "http://localhost:5173" };
+
+test("only Clerk sessions from our instance and frontend can access projects", async () => {
+  const { publicKey, privateKey } = await generateKeyPair("RS256");
+  const verify = createVerifier(config, publicKey);
+  const now = Math.floor(Date.now() / 1000);
+  const sign = (values, key = privateKey) => new SignJWT({
+    iss: config.CLERK_ISSUER, azp: config.CLERK_AUTHORIZED_PARTIES, sub: "user_123",
+    sid: "sess_123", exp: now + 60, iat: now, nbf: now - 5, ...values,
+  }).setProtectedHeader({ alg: "RS256" }).sign(key);
+  assert.deepEqual(await verify(await sign({})), { _id: "https://knove.example/user_123" });
+  for (const claims of [
+    { iss: "https://other.example" }, { azp: "https://other.example" }, { azp: undefined },
+    { sts: "pending" }, { exp: now - 1 }, { nbf: now + 120 }, { sid: undefined }, { sub: "other" },
+  ]) assert.equal(await verify(await sign(claims)), null);
+  const other = await generateKeyPair("RS256");
+  assert.equal(await verify(await sign({}, other.privateKey)), null);
+  assert.equal(await verify("invalid"), null);
 });
 
-test("salts password hashes and verifies the original password", async () => {
-  const password = "a long test passphrase";
-  const [first, second] = await Promise.all([hashPassword(password), hashPassword(password)]);
-  assert.notEqual(first, second);
-  assert.equal(await checkPassword(password, first), true);
-  assert.equal(await checkPassword("a different passphrase", first), false);
-  assert.equal(await checkPassword(password, undefined), false);
+test("no legacy cookie fallback or implicit trust without configuration", async () => {
+  assert.equal(await getAccount({ get: name => name === "Cookie" ? "knove_session=" + "a".repeat(64) : undefined }), null);
+  assert.throws(() => createVerifier({}), { status: 503 });
+  assert.throws(() => createVerifier({ CLERK_ISSUER: config.CLERK_ISSUER }), { status: 503 });
 });

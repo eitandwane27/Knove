@@ -9,12 +9,7 @@ async function connect(uri) {
     await client.connect();
     const db = client.db("knove");
     if (indexesReady) return db;
-    await Promise.all([
-      db.collection("users").createIndex({ usernameKey: 1 }, { unique: true }),
-      db.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-      db.collection("authAttempts").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-      db.collection("projects").createIndex({ ownerId: 1, savedAt: -1 }),
-    ]);
+    await db.collection("projects").createIndex({ ownerId: 1, savedAt: -1 });
     indexesReady = true;
     return db;
   } catch (error) {

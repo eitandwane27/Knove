@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { ReducedMotionConfig, useMotionTokens } from "@animate-ui/react/utils/motion";
 import { useMotionAllowed } from "../landingMotion.js";
-import { listProjects, signOut, updateProjectStatus } from "../services/projectsApi.js";
+import { listProjects, updateProjectStatus } from "../services/projectsApi.js";
+import { useAccount } from "../Account.jsx";
 import { PROFILE } from "../routes.js";
 import { readableText } from "../briefText.js";
 import AuthDialog from "./AuthDialog.jsx";
@@ -20,6 +21,7 @@ const STATUS_LABELS = {
 };
 
 function ProjectRow({ project, onUpdate }) {
+  const { clerk } = useAccount();
   const title = readableText(project.brief.title);
   const [pendingStatus, setPendingStatus] = useState(null);
   const [error, setError] = useState("");
@@ -29,7 +31,7 @@ function ProjectRow({ project, onUpdate }) {
     setPendingStatus(status);
     setError("");
     try {
-      const { project: updatedProject } = await updateProjectStatus(project._id, status);
+      const { project: updatedProject } = await updateProjectStatus(project._id, status, clerk.session);
       onUpdate(updatedProject);
     } catch (err) {
       setError(err.message);
@@ -64,6 +66,7 @@ function ProjectRow({ project, onUpdate }) {
 }
 
 export default function MyProfile({ projectId, finderRoute }) {
+  const { clerk, ready, user } = useAccount();
   const moving = useMotionAllowed();
   const { spring, transition } = useMotionTokens();
   const [library, setLibrary] = useState(null);
@@ -87,14 +90,15 @@ export default function MyProfile({ projectId, finderRoute }) {
   }, [selected]);
 
   useEffect(() => {
+    if (!ready || !user) return;
     const controller = new AbortController();
-    listProjects(controller.signal)
+    listProjects(controller.signal, clerk.session)
       .then(setLibrary)
       .catch(err => {
         if (!controller.signal.aborted) setError(err);
       });
     return () => controller.abort();
-  }, [loadVersion]);
+  }, [loadVersion, ready, user, clerk]);
 
   function refresh() {
     setError(null);
@@ -106,8 +110,7 @@ export default function MyProfile({ projectId, finderRoute }) {
     setSigningOut(true);
     setError(null);
     try {
-      await signOut();
-      refresh();
+      await clerk.signOut({ redirectUrl: window.location.href });
     } catch (err) {
       setError(err);
     } finally {
@@ -141,12 +144,12 @@ export default function MyProfile({ projectId, finderRoute }) {
         </motion.div>
       )}
       <header className="profile-overview">
-        {library && <motion.span className="profile-avatar" aria-hidden="true" {...reveal()}>{library.username.slice(0, 2)}</motion.span>}
+        {library && <motion.span className="profile-avatar" aria-hidden="true" {...reveal()}>{user.username?.slice(0, 2)}</motion.span>}
         <div>
           <h1 id="profile-title" tabIndex={-1}>My profile</h1>
-          {library && <p>{library.username}</p>}
+          {library && <p>{user.username}</p>}
         </div>
-        {library && <FlowButton className="btn btn--secondary" type="button" disabled={signingOut} onClick={logout}><FlowLabel>{signingOut ? "Signing out…" : "Sign out"}</FlowLabel></FlowButton>}
+        {user && <FlowButton className="btn btn--secondary" type="button" disabled={signingOut} onClick={logout}><FlowLabel>{signingOut ? "Signing out…" : "Sign out"}</FlowLabel></FlowButton>}
       </header>
       {library && error && <FlowNotice role="alert">{error.message}</FlowNotice>}
       {library && projectId ? (
@@ -185,7 +188,7 @@ export default function MyProfile({ projectId, finderRoute }) {
             </div>
           )}
         </motion.div>
-      ) : error?.status === 401 ? (
+      ) : ready && !user ? (
         <>
           <motion.p {...reveal(0.04)}>Sign in to reopen your saved projects and update their status.</motion.p>
           <motion.div className="profile-access" {...reveal(0.12)}>

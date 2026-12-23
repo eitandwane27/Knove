@@ -1,7 +1,6 @@
 const express = require("express");
-const { authenticate, signOut } = require("../controllers/accountController");
+const { getAccount } = require("../services/clerk");
 const { saveProject, listProjects, updateProjectStatus } = require("../controllers/projectController");
-const { findAccount, sessionKey } = require("../services/accountService");
 
 function requireJson(request, response, next) {
   if (!request.is("application/json")) {
@@ -14,26 +13,15 @@ function createAccountRoutes(getDatabase) {
   const router = express.Router();
   const json = [requireJson, express.json({ limit: "8kb" })];
 
-  async function loadDatabase(_request, response, next) {
+  async function requireAccount(request, response, next) {
     response.set("Cache-Control", "no-store");
+    const account = await getAccount(request);
+    if (!account) return response.status(401).json({ error: "Sign in to access saved projects." });
+    response.locals.account = account;
     response.locals.db = await getDatabase(response);
     next();
   }
 
-  async function requireAccount(request, response, next) {
-    response.set("Cache-Control", "no-store");
-    const key = sessionKey(request);
-    if (key) {
-      response.locals.db = await getDatabase(response);
-      response.locals.account = await findAccount(response.locals.db, key);
-      if (response.locals.account) return next();
-    }
-    return response.status(401).json({ error: "Sign in to access saved projects." });
-  }
-
-  router.post("/auth/signup", json, loadDatabase, authenticate(true));
-  router.post("/auth/login", json, loadDatabase, authenticate(false));
-  router.post("/auth/logout", json, loadDatabase, signOut);
   router.post("/projects", json, requireAccount, saveProject);
   router.get("/projects", requireAccount, listProjects);
   router.patch("/projects/:id", json, requireAccount, updateProjectStatus);

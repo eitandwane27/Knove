@@ -20,6 +20,34 @@ Expand the brief to see how to test your work, which skills you’ll practice, a
 
 You can take the quiz and explore ideas without an account. Sign in to save a project, reopen its full brief from your profile, and update its status as you build.
 
+## Configure Clerk on dev
+
+1. Create a development application in the [Clerk dashboard](https://dashboard.clerk.com/).
+   Require username, email address and password. Enable **Verify at sign-up** with
+   **Email code**. Allow username and password sign-in. Keep other required fields
+   and social providers off. Clerk may also send an email code on a new device.
+2. In `frontend/.env`, set `VITE_CLERK_PUBLISHABLE_KEY` to the development
+   publishable key (`pk_test_...`). Restart Vite after changing it. With no key
+   the quiz works and the account forms are disabled.
+3. In `backend/.env` for Node or root `.dev.vars` for Wrangler, set
+   `CLERK_ISSUER` to the Clerk Frontend API URL (such as
+   `https://your-instance.clerk.accounts.dev`) and `CLERK_AUTHORIZED_PARTIES`
+   to the comma-separated exact browser origins, including ports. For local use,
+   see `backend/.env.example`. Set `MONGODB_URI` for project storage.
+   The API verifies session tokens with the instance's public signing keys.
+   No Clerk secret key is needed. Use separate settings for production.
+4. Run `npm --prefix frontend ci` and `npm --prefix frontend run dev`.
+   Vite proxies `/api` to port 3001. Run `npm --prefix backend start` or
+   `npm run dev:worker -- --port 3001` there.
+
+To check the live flow, save a brief as a guest, create an account, verify the
+email code and confirm the brief appears in My profile. Sign out, sign in by
+username and try Forgot password. Confirm a second account has an empty library.
+
+Clerk owns passwords and sessions. New projects use the verified Clerk issuer
+and user ID. Legacy MongoDB accounts and projects are untouched and inaccessible
+via Clerk until separately migrated with proof of ownership. Never link by username.
+
 ## Run the staging API in Cloudflare Workers locally
 
 Use Node 24. From the repository root, run the following commands.
@@ -44,4 +72,4 @@ Worker runtime secrets on `knove-dev`. Keep production credentials separate.
 
 Before release, verify Atlas connectivity, signup, login, saved projects and live
 recommendations on staging. Local Workers testing does not enforce the hosted
-free CPU budget. Check CPU usage on signup and login with the existing scrypt settings.
+free CPU budget. Check CPU usage on protected project requests with Clerk enabled.

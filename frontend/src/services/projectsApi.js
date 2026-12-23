@@ -1,4 +1,6 @@
-async function request(path, options) {
+async function request(path, options, session) {
+  const token = await session?.getToken();
+  if (token) options.headers = { ...options.headers, Authorization: "Bearer " + token };
   let response;
   try {
     response = await fetch("/api" + path, options);
@@ -16,30 +18,22 @@ async function request(path, options) {
   return result;
 }
 
-function sendJson(path, method, data) {
+function sendJson(path, method, data, session) {
   return request(path, {
     method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
-  });
+  }, session);
 }
 
-export function authenticate(mode, credentials) {
-  return sendJson("/auth/" + mode, "POST", credentials);
+export function saveProject({ source, brief, conceptId, directionId, deliveredMode }, session) {
+  return sendJson("/projects", "POST", { source, brief, ...(deliveredMode && { conceptId, directionId, deliveredMode }) }, session);
 }
 
-export function signOut() {
-  return sendJson("/auth/logout", "POST", {});
+export function listProjects(signal, session) {
+  return request("/projects", { signal }, session);
 }
 
-export function saveProject({ source, brief, conceptId, directionId, deliveredMode }) {
-  return sendJson("/projects", "POST", { source, brief, ...(deliveredMode && { conceptId, directionId, deliveredMode }) });
-}
-
-export function listProjects(signal) {
-  return request("/projects", { signal });
-}
-
-export function updateProjectStatus(id, status) {
-  return sendJson("/projects/" + encodeURIComponent(id), "PATCH", { status });
+export function updateProjectStatus(id, status, session) {
+  return sendJson("/projects/" + encodeURIComponent(id), "PATCH", { status }, session);
 }

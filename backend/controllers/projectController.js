@@ -1,5 +1,5 @@
 const { validateBrief } = require("../models/projectBrief");
-const { digest } = require("../services/accountService");
+const { createHash } = require("node:crypto");
 
 const DEFAULT_STATUS = "not-started";
 const PROJECT_STATUSES = [DEFAULT_STATUS, "ongoing", "done", "discarded"];
@@ -25,9 +25,9 @@ async function saveProject(request, response) {
 
   const { db, account } = response.locals;
   const ownerId = account._id;
-  const id = ownerId.toHexString() + ":" + digest(JSON.stringify({ brief, source, ...identity }));
+  const id = createHash("sha256").update(JSON.stringify({ ownerId, brief, source, ...identity })).digest("hex");
   const project = await db.collection("projects").findOneAndUpdate(
-    { _id: id },
+    { _id: id, ownerId },
     { $setOnInsert: { ownerId, brief, source, ...identity, savedAt: new Date(), status: DEFAULT_STATUS } },
     { upsert: true, returnDocument: "after", projection: { ownerId: 0 } },
   );
@@ -40,7 +40,7 @@ async function listProjects(_request, response) {
     { ownerId: account._id },
     { projection: { ownerId: 0 } },
   ).sort({ savedAt: -1 }).toArray();
-  return response.json({ username: account.username, projects: projects.map(withStatus) });
+  return response.json({ projects: projects.map(withStatus) });
 }
 
 async function updateProjectStatus(request, response) {
