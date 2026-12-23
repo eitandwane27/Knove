@@ -9,19 +9,24 @@ import { FlowButton, FlowLabel, FlowNotice } from "./FlowMotion.jsx";
 export default function SaveProject({
   recommendation, saved, onSaved, onStartOver, editHref, onAnother, generating, generationError, incomplete, noMatches, remindToSave,
 }) {
-  const { clerk, ready } = useAccount();
+  const { clerk, ready, pendingSave } = useAccount();
   const [showAuth, setShowAuth] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (!ready) return;
+    if (clerk?.session && pendingSave.current) {
+      pendingSave.current = false;
+      if (!saved) save();
+      return;
+    }
     const url = new URL(window.location.href);
     if (!url.searchParams.has("resumeSave")) return;
     url.searchParams.delete("resumeSave");
     window.history.replaceState(window.history.state, "", url);
     if (clerk?.session && !saved && consumeSaveIntent()) save();
-  }, [ready, clerk, saved]);
+  }, [ready, clerk, saved, pendingSave]);
 
   async function save() {
     if (saving || !ready) return;

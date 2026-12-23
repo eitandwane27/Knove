@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { AuthenticateWithRedirectCallback, ClerkProvider, useClerk, useUser } from "@clerk/react";
 import { loadProfile, saveName } from "./services/projectsApi.js";
 import FlowDialog from "./components/FlowDialog.jsx";
@@ -72,7 +72,8 @@ function Profile({ session, children, account }) {
 function Session({ children }) {
   const clerk = useClerk();
   const { isLoaded, user } = useUser();
-  const account = { ready: isLoaded, user, clerk };
+  const pendingSave = useRef(false);
+  const account = { ready: isLoaded, user, clerk, pendingSave };
   if (user && clerk.session) {
     return <Profile key={user.id} session={clerk.session} account={account}>{children}</Profile>;
   }

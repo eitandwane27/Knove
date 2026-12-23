@@ -1082,3 +1082,14 @@ dialog .quiz-actions { margin-block-start: .625rem; }
 }
 .brief-level p { padding: 0 1rem .75rem; text-wrap: pretty; }
 .brief-highlight p { overflow-wrap: anywhere; }
+
+.auth-dialog header p { overflow-wrap: anywhere; }
+.auth-divider { display: flex; align-items: center; gap: .75rem; color: var(--muted); margin-top: .5rem; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--powder); }
+.auth-dialog .auth-divider + form { margin-top: .625rem; }
+.auth-dialog form .auth-switch { margin: -.75rem 0 -.5rem; color: var(--iris); }
+.auth-dialog #clerk-captcha:empty { display: none; }
+@media (max-height: 760px) {
+  .auth-dialog .coding-bot { width: 4rem; margin-bottom: .25rem; }
+  .auth-dialog .google-button { margin-top: .75rem; }
+}

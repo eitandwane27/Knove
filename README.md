@@ -23,9 +23,10 @@ You can take the quiz and explore ideas without an account. Sign in to save a pr
 ## Configure Clerk on dev
 
 1. Create a development application in the [Clerk dashboard](https://dashboard.clerk.com/).
-   Enable Google for everyone under **SSO connections**. Disable password,
-   username, email code/link sign-in and other providers. Keep email available
-   from Google and avoid extra required fields. Production requires your own
+   Enable Google for everyone under **SSO connections**. Enable email and password
+   sign-in with email code verification at signup. Leave usernames and other
+   required fields off. Automatic routing to signup relies on Clerk returning
+   form_identifier_not_found, which can reveal account existence. Production requires your own
    [Google OAuth credentials](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google).
    Serve the frontend at /sso-callback as well as / for the OAuth return.
 2. In `frontend/.env`, set `VITE_CLERK_PUBLISHABLE_KEY` to the development
@@ -49,7 +50,7 @@ The name should persist and onboarding should stay closed. A second account
 should have its own welcome dialog and empty library.
 
 MongoDB stores display names in profiles keyed by Clerk issuer and user ID.
-Clerk handles Google sign-in and sessions. New projects use the verified Clerk issuer
+Clerk handles Google, email and password, verification, recovery and sessions. New projects use the verified Clerk issuer
 and user ID. Legacy MongoDB accounts and projects are untouched and inaccessible
 via Clerk until separately migrated with proof of ownership. Never link by username.
 
