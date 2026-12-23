@@ -4,7 +4,7 @@ import { loadProfile, saveName } from "./services/projectsApi.js";
 import FlowDialog from "./components/FlowDialog.jsx";
 import { FlowButton } from "./components/FlowMotion.jsx";
 
-const Account = createContext({ ready: true, user: null, clerk: null });
+export const Account = createContext({ ready: true, user: null, clerk: null });
 export const useAccount = () => useContext(Account);
 
 export function NameDialog({ name, session, onDismiss, onSaved }) {

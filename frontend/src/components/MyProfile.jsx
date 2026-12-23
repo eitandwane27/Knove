@@ -20,6 +20,32 @@ const STATUS_LABELS = {
   discarded: "Discarded",
 };
 
+function SavedProjectsSkeleton() {
+  return (
+    <>
+      <span className="visually-hidden" role="status">Loading saved projects…</span>
+      <div className="projects-skeleton" aria-hidden="true">
+        <ul className="project-counts">
+          {Object.keys(STATUS_LABELS).map(status => (
+            <li key={status}><span className="skeleton-count" /><span className="skeleton-label" /></li>
+          ))}
+        </ul>
+        <ul className="saved-projects">
+          {["17rem", "12.5rem", "9.5rem"].map(width => (
+            <li className="profile-project" key={width}>
+              <span className="profile-project-link">
+                <span className="skeleton-folder" />
+                <span className="skeleton-title" style={{ width }} />
+              </span>
+              <span className="profile-project-status skeleton-status" />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  );
+}
+
 function ProjectRow({ project, onUpdate }) {
   const { clerk } = useAccount();
   const title = readableText(project.brief.title);
@@ -76,6 +102,8 @@ export default function MyProfile({ projectId, finderRoute }) {
   const [loadVersion, setLoadVersion] = useState(0);
   const briefHeading = useRef(null);
   const selected = library?.projects.find(project => project._id === projectId);
+  const guest = ready && !user;
+  const hasProfile = user && displayName;
 
   function reveal(delay = 0, distance = 8) {
     return {
@@ -136,8 +164,8 @@ export default function MyProfile({ projectId, finderRoute }) {
 
   return (
     <ReducedMotionConfig>
-    <section aria-labelledby="profile-title" className={library ? "wrap profile" : "wrap profile profile-guest"}>
-      {!library && (
+    <section aria-labelledby="profile-title" className={guest ? "wrap profile profile-guest" : "wrap profile"}>
+      {guest && (
         <motion.div className="profile-art" aria-hidden="true" {...reveal(0, 16)}>
           <Planet />
           <CodingBot greeting />
@@ -145,10 +173,10 @@ export default function MyProfile({ projectId, finderRoute }) {
         </motion.div>
       )}
       <header className="profile-overview">
-        {library && <motion.span className="profile-avatar" aria-hidden="true" {...reveal()}>{user.imageUrl ? <img src={user.imageUrl} alt="" /> : displayName.slice(0, 2)}</motion.span>}
+        {hasProfile && <motion.span className="profile-avatar" aria-hidden="true" {...reveal()}>{user.imageUrl ? <img src={user.imageUrl} alt="" /> : displayName.slice(0, 2)}</motion.span>}
         <div>
           <h1 id="profile-title" tabIndex={-1}>My profile</h1>
-          {library && <>
+          {hasProfile && <>
             <p>{displayName} <button className="auth-switch edit-name" type="button" onClick={editName}>Edit name</button></p>
             <p>{user.primaryEmailAddress?.emailAddress}</p>
             {profileError && <p role="alert">{profileError}</p>}
@@ -162,10 +190,17 @@ export default function MyProfile({ projectId, finderRoute }) {
           <p>This project isn’t in your saved projects.</p>
           <FlowButton asChild><a className="btn btn--secondary" href={`#${PROFILE}`}>Back to saved projects</a></FlowButton>
         </motion.div>
-      ) : library ? (
+      ) : !guest ? (
         <motion.div className="profile-library" {...reveal(0.08)}>
           <h2 className="profile-projects-heading">Saved projects</h2>
-          {library.projects.length ? (
+          {!library && !error ? (
+            <SavedProjectsSkeleton />
+          ) : !library ? (
+            <div className="profile-empty">
+              <FlowNotice role="alert">{error.message}</FlowNotice>
+              <FlowButton className="btn btn--secondary" type="button" onClick={refresh}>Try again</FlowButton>
+            </div>
+          ) : library.projects.length ? (
             <>
               <ul className="project-counts" role="list" aria-label="Projects by status">
                 {Object.entries(STATUS_LABELS).map(([status, label]) => (
@@ -193,7 +228,7 @@ export default function MyProfile({ projectId, finderRoute }) {
             </div>
           )}
         </motion.div>
-      ) : ready && !user ? (
+      ) : (
         <>
           <motion.p {...reveal(0.04)}>Sign in to reopen your saved projects and update their status.</motion.p>
           <motion.div className="profile-access" {...reveal(0.12)}>
@@ -201,12 +236,7 @@ export default function MyProfile({ projectId, finderRoute }) {
             <FlowButton className="btn btn--secondary" type="button" onClick={() => setAuthMode("signup")}>Sign up</FlowButton>
           </motion.div>
         </>
-      ) : error ? (
-        <>
-          <FlowNotice role="alert">{error.message}</FlowNotice>
-          <FlowButton className="btn btn--secondary" type="button" onClick={refresh}>Try again</FlowButton>
-        </>
-      ) : <FlowNotice role="status">Loading saved projects…</FlowNotice>}
+      )}
       {authMode && <AuthDialog initialMode={authMode} onDismiss={() => setAuthMode(null)} />}
     </section>
     </ReducedMotionConfig>

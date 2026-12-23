@@ -815,14 +815,16 @@ html:has(.project-brief) { overflow-anchor: none; }
 .profile-project-link svg { color: var(--iris); flex: none; }
 .profile-project-link:hover { color: var(--iris); text-decoration: underline; text-underline-offset: .2em; }
 .profile-project-status { position: relative; display: flex; align-items: center; }
-.profile-project-status select {
-  appearance: none;
+.profile-project-status select, .skeleton-status {
   width: 9rem;
   min-height: 2.75rem;
+  border-radius: 999px;
+}
+.profile-project-status select {
+  appearance: none;
   padding: .5rem 2.25rem .5rem 1rem;
   cursor: pointer;
   border: 0;
-  border-radius: 999px;
   background: var(--status-color);
   color: var(--action);
   font-weight: 500;
@@ -831,6 +833,22 @@ html:has(.project-brief) { overflow-anchor: none; }
 .profile-project-status [role="status"] { position: absolute; inset-inline: 1rem; color: var(--muted); }
 .profile-project-status select:disabled { color: transparent; cursor: wait; }
 .profile-project-error { grid-column: 1 / -1; }
+.projects-skeleton { pointer-events: none; }
+.projects-skeleton .profile-project-link { width: 100%; }
+.skeleton-count, .skeleton-label, .skeleton-folder, .skeleton-title, .skeleton-status {
+  background: #d1dced;
+  border-radius: 999px;
+}
+.skeleton-count { flex: 0 0 2rem; height: calc(1lh + .5rem); }
+.skeleton-label { width: 4.25rem; height: .875rem; }
+.skeleton-folder { flex: 0 0 26px; height: 26px; border-radius: .375rem; }
+.skeleton-title { height: 1.125rem; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) .projects-skeleton {
+    animation: project-pulse 1s ease-in-out infinite alternate;
+  }
+}
+@keyframes project-pulse { to { opacity: .62; } }
 @media (width < 42rem) {
   .profile-overview { gap: .75rem; }
   .profile-avatar { width: 3rem; font-size: 1.125rem; }
