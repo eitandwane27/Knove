@@ -6,8 +6,8 @@ import FlowDialog from "./FlowDialog.jsx";
 import { FlowButton } from "./FlowMotion.jsx";
 
 const steps = {
-  email: ["Welcome to Knove", "Continue"],
-  signup: ["Confirm your password", "Create account"],
+  email: ["Sign in to Knove", "Sign in"],
+  signup: ["Create an account", "Sign up"],
   verify: ["Verify your email", "Verify email"],
   device: ["Confirm it’s you", "Sign in"],
   recover: ["Check your email", "Verify code"],
@@ -25,15 +25,16 @@ function Connected(props) {
   return <AuthForm {...props} signIn={signIn} signUp={signUp} />;
 }
 
-export function AuthForm({ savingIdea, onDismiss, signIn, signUp }) {
+export function AuthForm({ savingIdea, onDismiss, signIn, signUp, initialMode = "email" }) {
   const { clerk, ready, pendingSave } = useAccount();
   const configured = ready && !!signIn && !!signUp;
-  const [mode, setMode] = useState("email");
+  const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const entry = mode === "email";
+  const signup = mode === "signup";
+  const entry = mode === "email" || signup;
   const code = ["verify", "recover", "device"].includes(mode);
   const create = mode === "signup" || mode === "reset";
   const [title, action] = steps[mode];
@@ -90,8 +91,12 @@ export function AuthForm({ savingIdea, onDismiss, signIn, signUp }) {
     <FlowDialog className="auth-dialog" busy={busy} onClose={onDismiss} aria-labelledby="account-title">
       <header>
         <h2 id="account-title" aria-live="polite">{title}</h2>
-        <p>{entry ? (savingIdea ? "Save this idea and find it later in My profile." : "Keep your project briefs in one place.")
-          : code ? "Enter the code we sent to " + email : email}</p>
+        {entry ? <p className="auth-account-link">
+          {signup ? "Already have an account? " : "New to Knove? "}
+          <FlowButton type="button" disabled={busy} onClick={() => change(signup ? "email" : "signup")}>
+            {signup ? "Sign in" : "Sign up"}
+          </FlowButton>
+        </p> : <p>{code ? "Enter the code we sent to " + email : email}</p>}
       </header>
       {entry && <>
       <FlowButton className="btn btn--secondary google-button" type="button"
@@ -106,7 +111,7 @@ export function AuthForm({ savingIdea, onDismiss, signIn, signUp }) {
       </FlowButton>
         <div className="auth-divider">or</div>
       </>}
-      <form key={entry || mode === "signup" ? "credentials" : mode} onSubmit={submit}>
+      <form key={mode} onSubmit={submit}>
         {code ? (
           <label className="auth-field">Verification code
             <input autoFocus name="code" inputMode="numeric" autoComplete="one-time-code" required disabled={busy} />
@@ -121,7 +126,7 @@ export function AuthForm({ savingIdea, onDismiss, signIn, signUp }) {
               autoComplete={create ? "new-password" : "current-password"} />
           </label>
           {create && <label className="auth-field">Confirm password
-            <input autoFocus name="confirm" type="password" required autoComplete="new-password" disabled={busy} />
+            <input name="confirm" type="password" required autoComplete="new-password" disabled={busy} />
           </label>}
         </>}
         {mode === "signup" && <div id="clerk-captcha" />}
@@ -131,15 +136,15 @@ export function AuthForm({ savingIdea, onDismiss, signIn, signUp }) {
         <FlowButton type="submit" disabled={!configured || busy} className="btn btn--primary">
           {busy ? "Please wait…" : action}
         </FlowButton>
-        {(entry || code) && <FlowButton type="submit" formNoValidate
+        {(mode === "email" || code) && <FlowButton type="submit" formNoValidate
           name={code ? "resend" : "forgot"} className="auth-switch" disabled={busy}>
           {code ? "Resend code" : "Forgot password?"}
         </FlowButton>}
       </form>
-      <FlowButton className="auth-switch" type="button" disabled={busy}
-        onClick={entry ? onDismiss : () => change("email")}>
-        {entry ? "Continue as guest" : "Back to sign in"}
-      </FlowButton>
+      {!entry && <FlowButton className="auth-switch" type="button" disabled={busy}
+        onClick={() => change(mode === "verify" ? "signup" : "email")}>
+        {mode === "verify" ? "Back to sign up" : "Back to sign in"}
+      </FlowButton>}
     </FlowDialog>
   );
 }

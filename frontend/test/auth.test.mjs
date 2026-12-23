@@ -43,7 +43,14 @@ test("Google and name dialogs retain the mascot with email and password together
   const { NameDialog } = await vite.ssrLoadModule("/src/Account.jsx");
   const login = renderToStaticMarkup(createElement(AuthDialog));
   assert.match(login, /Continue with Google/);
-  assert.match(login, /Continue as guest/);
+  assert.doesNotMatch(login, /Continue as guest/);
+  assert.match(login, /Sign up/);
+  const signup = renderToStaticMarkup(createElement(AuthDialog, { initialMode: "signup" }));
+  assert.match(signup, /Already have an account/);
+  assert.match(signup, /Sign in/);
+  assert.match(signup, /Continue with Google/);
+  assert.match(signup, /type="email".*type="password".*Confirm password/s);
+  assert.doesNotMatch(signup, /Forgot password|Continue as guest/);
   assert.match(login, /type="email"/);
   assert.match(login, /type="email".*type="password"/s);
   assert.match(login, /Forgot password/);
@@ -116,16 +123,16 @@ test("password recovery verifies a code and revokes other sessions", async t => 
     { password, signOutOfOtherSessions: true });
 });
 
-test("only a missing identifier switches to registration", async t => {
+test("sign-in never silently registers an unknown email", async t => {
   const auth = mockAuth(t);
   const fields = { email: " alex@example.org ", password: "test phrase" };
   auth.signIn.status = "complete";
   assert.equal(await submitAuth("email", fields, auth), "complete");
   assert.deepEqual(auth.signIn.password.mock.calls[0].arguments[0], { identifier: "alex@example.org", password: fields.password });
-  assert.equal(auth.signIn.create.mock.calls[0].arguments[0].identifier, "alex@example.org");
-  auth.signIn.create.mock.mockImplementationOnce(async () => ({ error: { code: "form_identifier_not_found" } }));
-  assert.equal(await submitAuth("email", fields, auth), "signup");
-  auth.signIn.create.mock.mockImplementationOnce(async () => ({ error: { message: "Try later" } }));
-  await assert.rejects(submitAuth("email", fields, auth), /Try later/);
+  assert.equal(auth.signIn.create.mock.callCount(), 0);
+  auth.signIn.password.mock.mockImplementationOnce(async () => ({
+    error: { code: "form_identifier_not_found", message: "Check your credentials" },
+  }));
+  await assert.rejects(submitAuth("email", fields, auth), /Check your credentials/);
   assert.equal(auth.signUp.create.mock.callCount(), 0);
 });

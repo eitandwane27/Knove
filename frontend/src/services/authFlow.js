@@ -36,13 +36,9 @@ export async function submitAuth(mode, fields, auth) {
     throw new Error("Passwords don’t match.");
   }
   switch (mode) {
-    case "email": {
-      const { error } = await signIn.create({ identifier: fields.email.trim() });
-      if (error?.code === "form_identifier_not_found") return "signup";
-      if (error) throw new Error(error.longMessage || error.message || "Please try again.");
+    case "email":
       await check(signIn.password({ identifier: fields.email.trim(), password }));
       break;
-    }
     case "signup":
       await check(signUp.create({ emailAddress: fields.email.trim(), password }));
       await sendCode("verify", auth);

@@ -1096,3 +1096,15 @@ dialog .quiz-actions { margin-block-start: .625rem; }
 
 .auth-dialog .auth-divider + form { gap: .875rem; }
 .auth-dialog .auth-divider + form .auth-switch { margin: -.5rem 0; }
+
+.auth-account-link button {
+  border: 0;
+  background: transparent;
+  color: var(--iris);
+  font: inherit;
+  font-weight: 600;
+  padding: .375rem .125rem;
+  cursor: pointer;
+}
+.auth-account-link button:is(:hover, :focus-visible) { text-decoration: underline; }
+.auth-dialog:has(.auth-account-link) .google-button { margin-top: .75rem; }

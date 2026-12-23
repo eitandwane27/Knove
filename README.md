@@ -25,8 +25,7 @@ You can take the quiz and explore ideas without an account. Sign in to save a pr
 1. Create a development application in the [Clerk dashboard](https://dashboard.clerk.com/).
    Enable Google for everyone under **SSO connections**. Enable email and password
    sign-in with email code verification at signup. Leave usernames and other
-   required fields off. Automatic routing to signup relies on Clerk returning
-   form_identifier_not_found, which can reveal account existence. Production requires your own
+   required fields off. Both Sign in and Sign up offer Google and email with password. Production requires your own
    [Google OAuth credentials](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google).
    Serve the frontend at /sso-callback as well as / for the OAuth return.
 2. In `frontend/.env`, set `VITE_CLERK_PUBLISHABLE_KEY` to the development

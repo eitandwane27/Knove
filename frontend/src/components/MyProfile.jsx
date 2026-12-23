@@ -71,7 +71,7 @@ export default function MyProfile({ projectId, finderRoute }) {
   const { spring, transition } = useMotionTokens();
   const [library, setLibrary] = useState(null);
   const [error, setError] = useState(null);
-  const [showAuth, setShowAuth] = useState(false);
+  const [authMode, setAuthMode] = useState(null);
   const [signingOut, setSigningOut] = useState(false);
   const [loadVersion, setLoadVersion] = useState(0);
   const briefHeading = useRef(null);
@@ -196,7 +196,8 @@ export default function MyProfile({ projectId, finderRoute }) {
         <>
           <motion.p {...reveal(0.04)}>Sign in to reopen your saved projects and update their status.</motion.p>
           <motion.div className="profile-access" {...reveal(0.12)}>
-            <FlowButton className="btn btn--primary" type="button" onClick={() => setShowAuth(true)}>Sign in</FlowButton>
+            <FlowButton className="btn btn--primary" type="button" onClick={() => setAuthMode("email")}>Sign in</FlowButton>
+            <FlowButton className="btn btn--secondary" type="button" onClick={() => setAuthMode("signup")}>Sign up</FlowButton>
           </motion.div>
         </>
       ) : error ? (
@@ -205,7 +206,7 @@ export default function MyProfile({ projectId, finderRoute }) {
           <FlowButton className="btn btn--secondary" type="button" onClick={refresh}>Try again</FlowButton>
         </>
       ) : <FlowNotice role="status">Loading saved projects…</FlowNotice>}
-      {showAuth && <AuthDialog onDismiss={() => setShowAuth(false)} />}
+      {authMode && <AuthDialog initialMode={authMode} onDismiss={() => setAuthMode(null)} />}
     </section>
     </ReducedMotionConfig>
   );
