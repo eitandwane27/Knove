@@ -22,6 +22,17 @@ try {
   assert.deepEqual(await (await worker.fetch("/api/health", navigate)).json(), { status: "ok" });
   assert.equal((await worker.fetch("/api/missing", navigate)).status, 404);
   assert.equal((await worker.fetch("/api/projects")).status, 401);
+  for (const [method, path, body] of [
+    ["PUT", "/api/profile/pin", { pinnedProjectId: null }],
+    ["PATCH", "/api/projects/known/checklist", { key: "firstTask", completed: true }],
+  ]) {
+    const response = await worker.fetch(path, {
+      method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    assert.equal(response.status, 401, path);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.match(response.headers.get("content-type"), /application\/json/);
+  }
   assert.equal((await post("auth/login", {})).status, 404);
   assert.equal((await post("auth/signup", {})).status, 404);
   assert.equal((await post("projects", {})).status, 401);
