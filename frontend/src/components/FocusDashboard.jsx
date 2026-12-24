@@ -35,6 +35,8 @@ function Status({ project, pending, onStatus }) {
 export default function FocusDashboard({ library, filters = defaultFilters, onFilters, pending = {}, errors = {},
   onPin, onStatus, onStep }) {
   const { counts, featured, rows } = selectLibrary(library, filters);
+  const hiddenErrors = library.projects.filter(project =>
+    errors[project._id] && project !== featured && !rows.includes(project));
   const search = useRef(null);
   const restore = useRef(null);
   const change = patch => onFilters({ ...filters, ...patch });
@@ -97,6 +99,10 @@ export default function FocusDashboard({ library, filters = defaultFilters, onFi
       </div>
       {pending.pin && <span role="status">Saving pin…</span>}
       <SaveError error={errors.pin} retry={() => pin(errors.pin.pinnedProjectId)} />
+      {hiddenErrors.map(project => <div key={project._id}>
+        <strong>{projectTitle(project)}</strong>
+        {feedback(project._id)}
+      </div>)}
       {featured && <section className="focus-panel">
         <div>
           <div className="focus-pinned">

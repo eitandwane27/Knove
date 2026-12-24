@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { readableText, splitVersion } from "../briefText.js";
 
 export function SaveError({ error, retry }) {
@@ -8,6 +9,13 @@ export function SaveError({ error, retry }) {
 
 export default function ProjectChecklist({ project, pending, error, onStep }) {
   const { _id, brief, stepKeys = [], completedStepKeys = [] } = project;
+  const edited = useRef(null);
+  useLayoutEffect(() => {
+    if (pending || !edited.current) return;
+    if (document.activeElement === document.body) edited.current.focus({ preventScroll: true });
+    edited.current = null;
+  }, [pending]);
+
   if (!stepKeys.length) return null;
   const done = stepKeys.filter(key => completedStepKeys.includes(key)).length;
   return (
@@ -17,7 +25,10 @@ export default function ProjectChecklist({ project, pending, error, onStep }) {
       {stepKeys.map(key => (
         <label key={key}>
           <input type="checkbox" checked={completedStepKeys.includes(key)} disabled={!!pending}
-            onChange={event => onStep(_id, key, event.target.checked)} />
+            onChange={event => {
+              if (event.target === document.activeElement) edited.current = event.target;
+              onStep(_id, key, event.target.checked);
+            }} />
           <span>{key === "firstVersion" ? splitVersion(brief[key]).action : readableText(brief[key])}</span>
         </label>
       ))}

@@ -26,6 +26,12 @@ test("Focus renders each project once, using trusted art and confirmed progress"
   assert.match(html, /Add &lt;h1&gt;Title/);
   assert.doesNotMatch(html, /HTML and CSS/);
   assert.match(html, /interests\/fitness.webp/);
+  const filtered = show({ filters: { query: "missing" }, errors: {
+    "a/b": { key: "firstVersion", completed: false, message: "Could not save step" },
+    two: { status: "done", message: "Could not save status" },
+  } });
+  assert.match(filtered, /Lantern.*Could not save step.*Retry/s);
+  assert.match(filtered, /Run.*Could not save status.*Retry/s);
   const rows = show({ library: { projects: library.projects }, errors: { pin: { message: "Offline" } } });
   assert.doesNotMatch(rows, /Other projects|untrusted|Project checklist/);
   assert.match(rows, /role="alert".*Offline.*Retry/s);
