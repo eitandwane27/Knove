@@ -40,7 +40,28 @@ async function listProjects(_request, response) {
     { ownerId: account._id },
     { projection: { ownerId: 0 } },
   ).sort({ savedAt: -1 }).toArray();
-  return response.json({ projects: projects.map(withStatus) });
+  const profile = await db.collection("profiles").findOne({ _id: account._id });
+  const pinnedProjectId = projects.some(p => p._id === profile?.pinnedProjectId)
+    ? profile.pinnedProjectId : null;
+  return response.json({ projects: projects.map(withStatus), pinnedProjectId });
+}
+
+async function setPinnedProject(request, response) {
+  const { pinnedProjectId } = request.body ?? {};
+  if ((pinnedProjectId !== null && (typeof pinnedProjectId !== "string" || !pinnedProjectId.trim())) ||
+      Object.keys(request.body).length !== 1) {
+    return response.status(400).json({ error: "Choose a saved project or clear the pin." });
+  }
+  const { db, account } = response.locals;
+  if (pinnedProjectId !== null && !await db.collection("projects").findOne(
+    { _id: pinnedProjectId, ownerId: account._id }, { projection: { _id: 1 } },
+  )) {
+    return response.status(404).json({ error: "This saved project could not be found." });
+  }
+  await db.collection("profiles").updateOne(
+    { _id: account._id }, { $set: { pinnedProjectId } }, { upsert: true },
+  );
+  return response.json({ pinnedProjectId });
 }
 
 async function updateProjectStatus(request, response) {
@@ -59,4 +80,4 @@ async function updateProjectStatus(request, response) {
   return response.json({ project });
 }
 
-module.exports = { saveProject, listProjects, updateProjectStatus };
+module.exports = { setPinnedProject, saveProject, listProjects, updateProjectStatus };
