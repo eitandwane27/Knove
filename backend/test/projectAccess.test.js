@@ -22,7 +22,20 @@ test("project reads and updates belong to the verified session, even with a know
   const collection = {
     findOne: query => belongs(query) && projects.find(p => p._id === query._id),
     find: query => ({ sort: () => ({ toArray: () => belongs(query) ? projects : [] }) }),
-    findOneAndUpdate: query => belongs(query) && query._id === project._id ? project : null,
+    findOneAndUpdate(query, update, options) {
+      assert.deepEqual(options.projection, { ownerId: 0 });
+      assert.equal(options.returnDocument, "after");
+      let item = this.findOne(query);
+      if (!item && options.upsert && belongs(query)) {
+        const { ownerId, ...fields } = update.$setOnInsert;
+        projects.push(item = { _id: query._id, ...fields });
+      }
+      if (!item) return null;
+      Object.assign(item, update.$set);
+      if (update.$addToSet) item.completedStepKeys = [...new Set([...(item.completedStepKeys ?? []), update.$addToSet.completedStepKeys])];
+      if (update.$pull) item.completedStepKeys = item.completedStepKeys?.filter(k => k !== update.$pull.completedStepKeys);
+      return item;
+    },
   };
   const names = new Map();
   const profiles = {
@@ -68,7 +81,7 @@ test("project reads and updates belong to the verified session, even with a know
   await profile("user_A", "June");
   assert.deepEqual(await (await profile("user_A")).json(), { displayName: "June" });
   assert.deepEqual(await (await profile("user_B")).json(), { displayName: "Alex" });
-  assert.deepEqual(await (await call("user_A")).json(), { projects: [project], pinnedProjectId: null });
+  assert.deepEqual(await (await call("user_A")).json(), { projects: [{ ...project, stepKeys: [], completedStepKeys: [] }], pinnedProjectId: null });
   assert.deepEqual(await (await call("user_B")).json(), { projects: [], pinnedProjectId: null });
   assert.equal((await call("user_B", true)).status, 404);
   assert.equal((await call("user_A", true)).status, 200);
@@ -98,4 +111,51 @@ test("project reads and updates belong to the verified session, even with a know
   assert.equal((await pin(null)).status, 200);
   assert.equal(names.get(issuer + "/user_A").pinnedProjectId, null);
   assert.equal((await library()).pinnedProjectId, null);
+  const brief = { title: "Personal", firstVersion: "HTML and CSS: Start", whyItFits: "Practice",
+    practiceNext: "Style", stretchFeature: "More", firstTask: "My own heading", portfolioProof: "Show design", demoTarget: "Check it" };
+  for (const [fields, keys] of [
+    [brief, ["firstTask", "portfolioProof", "demoTarget"]],
+    [{ ...brief, portfolioProof: " " }, ["firstTask", "demoTarget"]],
+    [{ firstVersion: "Start" }, ["firstVersion"]],
+  ]) {
+    Object.assign(project, { brief: fields, conceptId: "unknown", completedStepKeys: ["firstTask", "firstTask", "bad"] });
+    const [item] = (await library()).projects;
+    assert.deepEqual(item.stepKeys, keys);
+    assert.deepEqual(item.completedStepKeys, keys.filter(k => k === "firstTask"));
+    assert.equal(item.interest, undefined);
+  }
+  const { conceptId, directionId, interest } = require("../models/beginnerCatalog").approved[0];
+  const save = async () => (await (await send("projects", "POST", {
+    brief, source: "deepseek", deliveredMode: "personalized", conceptId, directionId,
+  })).json()).project;
+  const saved = await save();
+  assert.equal(saved.interest, interest);
+  assert.deepEqual(saved.brief, brief);
+  const path = "projects/" + saved._id;
+  const step = (key, completed, user) => send(path + "/checklist", "PATCH", { key, completed }, user);
+  for (const args of [["firstVersion", true], ["brief.title", false], [0, true], ["firstTask", 1]]) {
+    assert.equal((await step(...args)).status, 400);
+  }
+  assert.equal((await send(path + "/checklist", "PATCH", { ownerId: "other", key: "firstTask", completed: true })).status, 400);
+  assert.equal((await step("firstTask", true, "user_B")).status, 404);
+  assert.equal((await step("firstTask", true, "invalid")).status, 401);
+  await Promise.all([step("firstTask", true), step("demoTarget", true)]);
+  const checked = (await (await step("firstTask", true)).json()).project;
+  assert.deepEqual(checked.completedStepKeys, ["firstTask", "demoTarget"]);
+  assert.equal(checked.status, "not-started");
+  const changed = (await (await send(path, "PATCH", { status: "done" })).json()).project;
+  assert.deepEqual(changed.completedStepKeys, checked.completedStepKeys);
+  for (let i = 0; i < 2; i++) {
+    const result = (await (await step("firstTask", false)).json()).project;
+    assert.deepEqual(result.completedStepKeys, ["demoTarget"]);
+    assert.equal(result.status, "done");
+    assert.ok(!("ownerId" in result));
+    assert.deepEqual(await save(), result);
+  }
+  assert.equal(projects.length, 2);
+  assert.ok(!("stepKeys" in projects[1]));
+  for (const { brief: content, ...rest } of [projects[1], (await library()).projects[1]]) {
+    assert.deepEqual(content, brief);
+    assert.ok(!JSON.stringify(rest).includes(brief.firstTask));
+  }
 });

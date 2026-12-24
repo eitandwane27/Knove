@@ -104,7 +104,7 @@ test("invalid presentation retries, keeps identity, saves and reopens", async t 
     findOneAndUpdate: (_, change) => saved = change.$setOnInsert,
     find: () => ({ sort: () => ({ toArray: () => [saved] }) }),
   };
-  const response = { locals: { db: { collection: () => collection }, account: { _id: "user_test" } },
+  const response = { locals: { db: { collection: name => name === "profiles" ? { findOne: () => null } : collection }, account: { _id: "user_test" } },
     json: data => data };
   for (const body of [result, await request(p, 0)]) {
     await saveProject({ body }, response);

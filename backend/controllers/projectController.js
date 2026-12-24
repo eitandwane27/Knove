@@ -4,8 +4,25 @@ const { createHash } = require("node:crypto");
 const DEFAULT_STATUS = "not-started";
 const PROJECT_STATUSES = [DEFAULT_STATUS, "ongoing", "done", "discarded"];
 
+const artworkKey = ({ conceptId, directionId }) => JSON.stringify([conceptId, directionId]);
+const interests = new Map(require("../models/beginnerCatalog").approved.map(item => [artworkKey(item), item.interest]));
+const afterUpdate = { returnDocument: "after", projection: { ownerId: 0 } };
+
+function stepKeysFor(brief) {
+  const available = key => typeof brief?.[key] === "string" && brief[key].trim();
+  return [available("firstTask") ? "firstTask" : "firstVersion", "portfolioProof", "demoTarget"].filter(available);
+}
+
 function withStatus(project) {
-  return { ...project, status: project.status ?? DEFAULT_STATUS };
+  const stepKeys = stepKeysFor(project.brief);
+  const completed = new Set(Array.isArray(project.completedStepKeys) ? project.completedStepKeys : []);
+  return {
+    ...project,
+    status: project.status ?? DEFAULT_STATUS,
+    interest: interests.get(artworkKey(project)),
+    stepKeys,
+    completedStepKeys: stepKeys.filter(key => completed.has(key)),
+  };
 }
 
 async function saveProject(request, response) {
@@ -29,7 +46,7 @@ async function saveProject(request, response) {
   const project = await db.collection("projects").findOneAndUpdate(
     { _id: id, ownerId },
     { $setOnInsert: { ownerId, brief, source, ...identity, savedAt: new Date(), status: DEFAULT_STATUS } },
-    { upsert: true, returnDocument: "after", projection: { ownerId: 0 } },
+    { upsert: true, ...afterUpdate },
   );
   return response.json({ project: withStatus(project) });
 }
@@ -41,7 +58,7 @@ async function listProjects(_request, response) {
     { projection: { ownerId: 0 } },
   ).sort({ savedAt: -1 }).toArray();
   const profile = await db.collection("profiles").findOne({ _id: account._id });
-  const pinnedProjectId = projects.some(p => p._id === profile?.pinnedProjectId)
+  const pinnedProjectId = profile?.pinnedProjectId && projects.some(p => p._id === profile.pinnedProjectId)
     ? profile.pinnedProjectId : null;
   return response.json({ projects: projects.map(withStatus), pinnedProjectId });
 }
@@ -74,10 +91,30 @@ async function updateProjectStatus(request, response) {
   const project = await db.collection("projects").findOneAndUpdate(
     { _id: request.params.id, ownerId: account._id },
     { $set: { status } },
-    { returnDocument: "after", projection: { ownerId: 0 } },
+    afterUpdate,
   );
   if (!project) return response.status(404).json({ error: "This saved project could not be found." });
-  return response.json({ project });
+  return response.json({ project: withStatus(project) });
 }
 
-module.exports = { setPinnedProject, saveProject, listProjects, updateProjectStatus };
+async function updateProjectStep(request, response) {
+  const { key, completed } = request.body ?? {};
+  if (typeof key !== "string" || typeof completed !== "boolean" || Object.keys(request.body).length !== 2) {
+    return response.status(400).json({ error: "Provide a checklist key and completion flag." });
+  }
+  const { db, account } = response.locals;
+  const projects = db.collection("projects");
+  const filter = { _id: request.params.id, ownerId: account._id };
+  const current = await projects.findOne(filter, { projection: { brief: 1 } });
+  if (!current) return response.status(404).json({ error: "This saved project could not be found." });
+  if (!stepKeysFor(current.brief).includes(key)) {
+    return response.status(400).json({ error: "Choose an available checklist step." });
+  }
+  const project = await projects.findOneAndUpdate(filter, {
+    [completed ? "$addToSet" : "$pull"]: { completedStepKeys: key },
+  }, afterUpdate);
+  if (!project) return response.status(404).json({ error: "This saved project could not be found." });
+  return response.json({ project: withStatus(project) });
+}
+
+module.exports = { updateProjectStep, setPinnedProject, saveProject, listProjects, updateProjectStatus };
