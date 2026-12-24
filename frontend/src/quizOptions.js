@@ -45,6 +45,39 @@ export const BRANCHES = {
   ],
 };
 
+export const BEGINNER_CAPABILITIES = {
+  guided: {
+    label: "I haven’t built a webpage on my own yet.",
+    example: "",
+    skills: { buildWebPage: "new", addInteractivity: "new", updateData: "new" },
+  },
+  page: {
+    label: "A webpage using HTML and CSS.",
+    example: "Like a personal profile or landing page.",
+    skills: { buildWebPage: "independent", addInteractivity: "new", updateData: "new" },
+  },
+  click: {
+    label: "A webpage that responds to clicks using JavaScript.",
+    example: "Like a quiz that reveals an answer.",
+    skills: { buildWebPage: "independent", addInteractivity: "independent", updateData: "new" },
+  },
+  update: {
+    label: "A webpage that calculates or tracks values using JavaScript.",
+    example: "Like a score counter or calculator.",
+    skills: { buildWebPage: "independent", addInteractivity: "independent", updateData: "independent" },
+  },
+};
+
+export function capabilityFor(skills) {
+  return Object.keys(BEGINNER_CAPABILITIES).find(row =>
+    BRANCHES.beginner.every(({ id }) => skills?.[id] === BEGINNER_CAPABILITIES[row].skills[id])) ?? "";
+}
+
+export function chooseCapability(profile, row) {
+  if (!valid(BEGINNER_CAPABILITIES, row)) return profile;
+  return { ...profile, skills: { ...BEGINNER_CAPABILITIES[row].skills }, timeBudget: "weekend" };
+}
+
 export const LEVELS = {
   new: "Haven’t tried yet",
   "with-help": "With help",
