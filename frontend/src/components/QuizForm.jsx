@@ -3,7 +3,10 @@ import { AnimatePresence, useIsPresent } from "motion/react";
 import { ReducedMotionConfig } from "@animate-ui/react/utils/motion";
 import { useMotionAllowed } from "../landingMotion.js";
 import { OrbitProgress, QuizAction, QuizChoice, QuizPanel, QuizTravel } from "./QuizMotion.jsx";
-import { BRANCHES, DESCRIPTIONS, EXPERIENCE, FRAMEWORKS, INTERESTS, PILOT_INTERESTS, LEVELS, LEVEL_QUESTION, STEPS, TIME_BUDGETS, answerStep, pageOnly } from "../quizOptions.js";
+import {
+  BEGINNER_CAPABILITIES, capabilityFor, chooseCapability, canRequestIdea,
+  BRANCHES, DESCRIPTIONS, EXPERIENCE, FRAMEWORKS, INTERESTS, PILOT_INTERESTS, LEVELS, LEVEL_QUESTION, STEPS, TIME_BUDGETS, answerStep, pageOnly,
+} from "../quizOptions.js";
 import { pilotEnabled } from "../pilot.js";
 import { HOME, PROFILE, skillRoute } from "../routes.js";
 import { Planet, Satellite } from "./HeroArt.jsx";
@@ -50,11 +53,31 @@ function RadioChoices({ name, options, value, onChange, descriptions }) {
   );
 }
 
+const capabilityQuestion = {
+  id: "capability",
+  question: "What’s the most advanced thing you’ve built on your own?",
+  example: "Choose the highest one you’ve done, even if it was a small practice project.",
+};
+
+function CapabilityChoices({ answer, onChange }) {
+  return (
+    <div className="choices capability-options">
+      {Object.entries(BEGINNER_CAPABILITIES).map(([row, { label, example }]) => (
+        <QuizChoice key={row} name="capability" value={row} checked={answer === row} onChange={onChange}>
+          <span>{label}{example && <span className="choice-description">{example}</span>}</span>
+        </QuizChoice>
+      ))}
+    </div>
+  );
+}
+
 function SkillQuestion({ skillIndex, profile, onChange, onContinue, ideaHref, previousIdea }) {
   const present = useIsPresent();
   const choosingLevel = skillIndex === 0;
-  const { id, question, example } = choosingLevel ? LEVEL_QUESTION : BRANCHES[profile.level][skillIndex - 1];
-  const answer = choosingLevel ? profile.level : profile.skills[id];
+  const choosingCapability = pilotEnabled && skillIndex === 1;
+  const { id, question, example } = choosingLevel ? LEVEL_QUESTION
+    : choosingCapability ? capabilityQuestion : BRANCHES[profile.level][skillIndex - 1];
+  const answer = choosingLevel ? profile.level : choosingCapability ? capabilityFor(profile.skills) : profile.skills[id];
   const number = skillIndex + 1;
 
   function advance(event) {
@@ -75,10 +98,14 @@ function SkillQuestion({ skillIndex, profile, onChange, onContinue, ideaHref, pr
             <Satellite />
           </div>
         )}
-        <RadioChoices name={id}
-          options={choosingLevel ? EXPERIENCE : LEVELS} value={answer}
-          descriptions={choosingLevel ? DESCRIPTIONS : undefined}
-          onChange={value => onChange(answerStep(profile, skillIndex, value))} />
+        {choosingCapability ? (
+          <CapabilityChoices answer={answer} onChange={row => onChange(chooseCapability(profile, row))} />
+        ) : (
+          <RadioChoices name={id}
+            options={choosingLevel ? EXPERIENCE : LEVELS} value={answer}
+            descriptions={choosingLevel ? DESCRIPTIONS : undefined}
+            onChange={value => onChange(answerStep(profile, skillIndex, value))} />
+        )}
       </fieldset>
       <QuizAction disabled={!answer}>
         {number === STEPS ? "Continue to interests" : "Continue"}
@@ -132,29 +159,31 @@ export default function QuizForm(props) {
 function Interests(props) {
   const { profile, ideaHref, previousIdea, onChange, onSubmit, submitting, error, noMatches } = props;
   const htmlOnly = pageOnly(profile);
-  const canSubmit = Boolean(profile.interest && profile.timeBudget && !noMatches);
+  const canSubmit = canRequestIdea(profile) && !noMatches;
 
   return (
     <QuizPanel className="interest-body interest-step" onSubmit={onSubmit} aria-busy={submitting || undefined}>
       <InterestPicker options={props.interests ?? (pilotEnabled ? PILOT_INTERESTS : INTERESTS)}
         value={profile.interest} htmlOnly={htmlOnly} disabled={submitting}
         onChange={interest => onChange({ ...profile, interest })} />
-      <div className="preferences">
-        <fieldset disabled={submitting}>
-          <legend>How much time do you have?</legend>
-          <RadioChoices name="timeBudget" options={TIME_BUDGETS} value={profile.timeBudget}
-            onChange={timeBudget => onChange({ ...profile, timeBudget })} />
-        </fieldset>
-        {profile.level !== "beginner" && (
-          <div className="field">
-            <label htmlFor="framework">Preferred framework (optional)</label>
-            <select id="framework" name="framework" value={profile.framework} disabled={submitting}
-              onChange={event => onChange({ ...profile, framework: event.target.value })}>
-              {Object.entries(FRAMEWORKS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </select>
-          </div>
-        )}
-      </div>
+      {!pilotEnabled && (
+        <div className="preferences">
+          <fieldset disabled={submitting}>
+            <legend>How much time do you have?</legend>
+            <RadioChoices name="timeBudget" options={TIME_BUDGETS} value={profile.timeBudget}
+              onChange={timeBudget => onChange({ ...profile, timeBudget })} />
+          </fieldset>
+          {profile.level !== "beginner" && (
+            <div className="field">
+              <label htmlFor="framework">Preferred framework (optional)</label>
+              <select id="framework" name="framework" value={profile.framework} disabled={submitting}
+                onChange={event => onChange({ ...profile, framework: event.target.value })}>
+                {Object.entries(FRAMEWORKS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </div>
+          )}
+        </div>
+      )}
       {error && <p className="flow-message" role="alert">{error} {noMatches && <a href={"#" + PROFILE}>View saved projects</a>}</p>}
       {props.remindToSave && (
         <p id="save-previous" className="save-reminder">
@@ -163,7 +192,7 @@ function Interests(props) {
       )}
       <QuizAction busy={submitting} aria-describedby={props.remindToSave ? "save-previous" : undefined}
         disabled={!canSubmit || submitting}>
-        {ideaHref ? "Get a new idea" : "See a project idea"}
+        {ideaHref ? "Get a new idea" : pilotEnabled ? "See my project idea" : "See a project idea"}
       </QuizAction>
       {ideaHref && !props.remindToSave && <a className="skill-idea" href={ideaHref}>{previousIdea ? "View previous idea" : "View project idea"}</a>}
       {submitting && <span className="visually-hidden" role="status">Getting your project idea…</span>}

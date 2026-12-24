@@ -1,3 +1,4 @@
+import { pilotEnabled } from "../pilot.js";
 import { useLayoutEffect, useRef } from "react";
 import { Button } from "@animate-ui/react/primitives/buttons/button";
 import { useAnimate } from "motion/react";
@@ -58,7 +59,7 @@ export default function LandingHero({ phase = "skip", landingScroll, opening = 0
         <div className="hero-content" data-ready={ready}>
           <JourneyHeading animate={ready && allowed} />
           <p>
-            Tell us about your skills, interests and time.{" "}
+            {pilotEnabled ? "Tell us about your skills and interests." : "Tell us about your skills, interests and time."}{" "}
             <span>We’ll suggest one web project and a first step.</span>
           </p>
           <div className="landing-actions">

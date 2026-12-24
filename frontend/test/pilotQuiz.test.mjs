@@ -7,7 +7,8 @@ import { build, createServer } from "vite";
 import { PILOT_INTERESTS } from "../src/quizOptions.js";
 
 const render = (component, props) => renderToStaticMarkup(createElement(component, props));
-const profile = { level: "beginner", skills: {}, interest: "fitness" };
+const page = { assessmentVersion: 2, level: "beginner", timeBudget: "weekend",
+  skills: { buildWebPage: "independent", addInteractivity: "new", updateData: "new" } };
 const ids = ["gym","bills","schedule","subscriptions","sets","split","barbell","allowance","budget"];
 
 test("the production bundle enables the beginner pilot", async () => {
@@ -27,15 +28,12 @@ for (const mode of ["development", "production", "legacy"]) test(mode + " quiz a
   t.after(() => server.close());
   const load = async name => (await server.ssrLoadModule("/src/components/" + name + ".jsx")).default;
   const Quiz = await load("QuizForm");
+  const profile = { ...page, interest: mode === "legacy" ? "sports" : "fitness" };
   const level = render(Quiz, { profile, skillIndex: 0 });
-  const interactive = { ...profile, skills: { buildWebPage: "independent", addInteractivity: "independent" } };
+  const interactive = { ...profile, skills: { ...page.skills, addInteractivity: "independent" } };
   assert.doesNotMatch(render(Quiz, { profile: interactive }), /Preferred framework|name="framework"/);
-  for (const level of ["intermediate", "advanced"]) {
-    assert.match(render(Quiz, { profile: { ...profile, level } }), /name="framework"/);
-  }
-  const prefs = render(Quiz, { profile, ideaHref: "#/quiz/idea", previousIdea: true, remindToSave: mode !== "legacy" });
-  assert.match(prefs, /Step 5 of 5.*name="interest".*How much time.*One weekend.*A few weeks.*A month or more/);
-  assert.ok(prefs.includes('href="#/quiz/checklist/4"'));
+  const prefs = render(Quiz, { profile: { ...profile, interest: "" }, ideaHref: "#/quiz/idea",
+    previousIdea: true, remindToSave: mode !== "legacy" });
   const interests = prefs.match(/<input[^>]*name="interest"[^>]*>/g);
   assert.deepEqual(interests.map(input => input.includes("disabled")), [false, false, true]);
   assert.match(interests[2], /value="music"/);
@@ -46,6 +44,15 @@ for (const mode of ["development", "production", "legacy"]) test(mode + " quiz a
   assert.match(large, /Search interests.*All categories.*Creative.*Fitness/);
   assert.equal(large.match(/name="interest"/g).length, 7);
   if (mode === "legacy") {
+    assert.match(level, /Step 1 of 5/);
+    for (const skillIndex of [1, 2, 3])
+      assert.match(render(Quiz, { profile, skillIndex }), /Haven’t tried yet.*With help.*On my own/);
+    for (const level of ["intermediate", "advanced"])
+      assert.match(render(Quiz, { profile: { ...profile, level } }), /name="framework"/);
+    assert.match(prefs, /Step 5 of 5.*name="interest".*How much time.*One weekend.*A few weeks.*A month or more/);
+    assert.ok(prefs.includes('href="#/quiz/checklist/4"'));
+    assert.match(render(await load("ProjectBrief"), { profile, recommendation: {
+      brief: { title: "Legacy", firstVersion: "HTML and CSS — Layout" } } }), /One weekend/);
     assert.match(prefs, /Basketball.*Gaming/);
     assert.doesNotMatch(level + prefs, /Unavailable in this pilot|Save your previous idea/);
     return;
@@ -55,7 +62,17 @@ for (const mode of ["development", "production", "legacy"]) test(mode + " quiz a
   assert.equal(inputs.length, 3);
   assert.deepEqual(inputs.map(i => i.includes("disabled")), [false, true, true]);
   assert.equal(level.match(/Unavailable in this pilot/g)?.length, 2);
-  assert.match(render(Quiz, { profile, skillIndex: 3 }), /Mark a set complete and change the count from 1 of 4 to 2 of 4\./);
+  assert.match(level, /Step 1 of 3/);
+  const capability = render(Quiz, { profile, skillIndex: 1 });
+  assert.match(capability, /Step 2 of 3.*most advanced thing.*on your own/);
+  assert.deepEqual([...capability.matchAll(/name="capability"[^>]*value="([^"]+)"/g)]
+    .map(m => m[1]), ["guided","page","click","update"]);
+  assert.doesNotMatch(capability, /assets\/quiz\/(guided|page|click|update)\.webp/);
+  assert.match(capability, /Continue to interests.*What if I used AI or guides/);
+  assert.match(prefs, /Step 3 of 3.*What are you interested in.*name="interest"/);
+  assert.ok(prefs.includes('href="#/quiz/checklist/2"'));
+  assert.doesNotMatch(prefs, /How much time|name="timeBudget"|name="framework"/);
+  assert.match(complete, /See my project idea/);
   assert.match(prefs, /Fitness.*Personal Finance/);
   assert.doesNotMatch(prefs, /Basketball|Gaming|<select/);
   assert.match(prefs, /HTML and CSS project.*previous idea<\/a>.*Save it first.*Get a new idea/);
@@ -78,7 +95,7 @@ for (const mode of ["development", "production", "legacy"]) test(mode + " quiz a
   const gym = render(Brief, { recommendation, profile, children });
   assert.match(gym, /brief\/idea\.png.*Fitness.*Gym Day Pass.*Check the gym’s day rate and opening hours\..*<\/header>.*What it looks like.*Highlight the price.*Your first step.*&lt;h1&gt;Gym Day Pass/);
   assert.match(gym, /brief\/action\.png.*brief\/start\.png/);
-  assert.doesNotMatch(gym, /assets\/interests/);
+  assert.doesNotMatch(gym, /One weekend|assets\/interests/);
   assert.match(gym, /Save your previous idea.*Find another idea.*Try again/);
   assert.match(render(Brief, { recommendation, profile: {interest:"sports"} }), /Basketball/);
   const saved = render(Brief, { recommendation: { brief: { title: "Counter", firstVersion: "React — Count reps." } }, saved: true });

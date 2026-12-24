@@ -30,7 +30,7 @@ export default function InterestPicker({ options, value, onChange, disabled, htm
   return (
     <>
       <header>
-        <h1 id={present ? "quiz-heading" : undefined} tabIndex={-1} aria-describedby="skill-count skill-example">What are you into?</h1>
+        <h1 id={present ? "quiz-heading" : undefined} tabIndex={-1} aria-describedby="skill-count skill-example">{pilotEnabled ? "What are you interested in?" : "What are you into?"}</h1>
         <p className="skill-example" id={present ? "skill-example" : undefined}>
           Pick one interest for your {htmlOnly ? "HTML and CSS" : "web"} project.
           <button type="button" className="project-info" aria-label="About this project"

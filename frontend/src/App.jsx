@@ -16,7 +16,7 @@ import ProjectBrief from "./components/ProjectBrief.jsx";
 import QuizForm from "./components/QuizForm.jsx";
 import SaveProject from "./components/SaveProject.jsx";
 import { FlowButton } from "./components/FlowMotion.jsx";
-import { STEPS, firstMissingStep } from "./quizOptions.js";
+import { STEPS, canRequestIdea } from "./quizOptions.js";
 import { pilotEnabled } from "./pilot.js";
 import { answersMatch, historyFor, rememberResult, restoreSession } from "./quizSession.js";
 import { HOME, IDEA, PREFERENCES, PROFILE, resolveScreen, skillRoute } from "./routes.js";
@@ -92,7 +92,7 @@ export default function App() {
   const ideaHref = session.recommendation && `#${IDEA}`;
   const previousIdea = Boolean(ideaHref) && !answersMatch(session.profile, session.recommendationProfile);
   const remindToSave = pilotEnabled && previousIdea && !saved;
-  const canRegenerate = session.profile.interest && session.profile.timeBudget && firstMissingStep(session.profile) === -1;
+  const canRegenerate = canRequestIdea(session.profile);
   useEffect(() => {
     function syncRoute() {
       const next = readRoute();

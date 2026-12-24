@@ -5,9 +5,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 
-async function renderHome(component = "LandingHero") {
+async function renderHome(component = "LandingHero", mode = "legacy") {
   const server = await createServer({
-    mode: "legacy",
+    mode,
     root: fileURLToPath(new URL("../", import.meta.url)),
     server: { middlewareMode: true, hmr: false, watch: null },
     appType: "custom",
@@ -22,6 +22,12 @@ async function renderHome(component = "LandingHero") {
     await server.close();
   }
 }
+
+test("pilot copy never implies a chosen duration", async () => {
+  const { text } = await renderHome("LandingHero", "production");
+  assert.ok(text.includes("Tell us about your skills and interests."));
+  assert.ok(!text.includes("interests and time"));
+});
 
 test("the resting navbar renders the complete vector logo without relying on animation or the PNG", async () => {
   const { html } = await renderHome("Wordmark");

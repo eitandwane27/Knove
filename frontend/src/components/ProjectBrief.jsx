@@ -1,3 +1,4 @@
+import { pilotEnabled } from "../pilot.js";
 import { useState } from "react";
 import { INTERESTS, PILOT_INTERESTS, TIME_BUDGETS } from "../quizOptions.js";
 import { readableText, splitVersion, starterHeading } from "../briefText.js";
@@ -49,7 +50,8 @@ export default function ProjectBrief({ recommendation, profile, saved, previous,
   const exercise = level?.[0] === 1;
   const visual = tools === "HTML and CSS";
   const interest = PILOT_INTERESTS[profile?.interest] ?? INTERESTS[profile?.interest];
-  const topic = [interest, TIME_BUDGETS[profile?.timeBudget]].filter(Boolean).join(" · ");
+  const duration = pilotEnabled && profile?.level === "beginner" ? null : TIME_BUDGETS[profile?.timeBudget];
+  const topic = [interest, duration].filter(Boolean).join(" · ");
   const extras = [
     ["How to test it", !pilot && brief.demoTarget],
     ["Why it fits you", brief.whyItFits],

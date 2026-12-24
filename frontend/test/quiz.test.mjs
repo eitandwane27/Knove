@@ -9,7 +9,7 @@ const intermediate = { ...prefs, assessmentVersion: 2, level: "intermediate",
   skills: { manageState: "independent", useApi: "new", buildApi: "with-help" } };
 
 test("four restorable decisions per branch use exactly the API evidence keys", () => {
-  assert.equal(quiz.STEPS,4);
+  assert.equal(quiz.assessmentSteps(false),4);
   for (const [level, keys] of Object.entries(BRANCHES)) {
     const questions = quiz.BRANCHES[level];
     assert.deepEqual(questions.map(q => q.id),keys);

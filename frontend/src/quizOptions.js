@@ -1,6 +1,6 @@
 import { pilotEnabled } from "./pilot.js";
 
-export const STEPS = 4;
+export const STEPS = assessmentSteps();
 export const EXPERIENCE = {
   beginner: "Beginner",
   intermediate: "Intermediate",
@@ -118,6 +118,10 @@ export function firstMissingStep(profile, pilot = pilotEnabled) {
   if (!valid(BRANCHES, profile.level)) return 0;
   const index = BRANCHES[profile.level].findIndex(({ id }) => !valid(LEVELS, profile.skills[id]));
   return index === -1 ? -1 : index + 1;
+}
+
+export function canRequestIdea(profile, pilot = pilotEnabled) {
+  return Boolean(profile.interest && profile.timeBudget && firstMissingStep(profile, pilot) === -1);
 }
 
 export function pageOnly(profile) {

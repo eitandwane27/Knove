@@ -415,6 +415,12 @@ html:not([data-motion="off"]) .btn:disabled:not(:has(.quiz-loading)):is(:hover, 
   border-color: transparent;
   box-shadow: 0 5px 20px #2373cc0d;
 }
+.skill-options .capability-options .choice-description {
+  margin: .25rem 0 0;
+  max-width: none;
+  font-size: 1rem;
+  text-wrap: pretty;
+}
 .question-art { display: none; }
 @media (min-width: 54rem) {
   .question-art { display: block; pointer-events: none; }
