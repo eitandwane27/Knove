@@ -1,4 +1,4 @@
-import { BRANCHES, INTERESTS, PILOT_INTERESTS, restoreProfile } from "./quizOptions.js";
+import { BRANCHES, capabilityFor, INTERESTS, PILOT_INTERESTS, restoreProfile } from "./quizOptions.js";
 import { pilotEnabled } from "./pilot.js";
 import { CHECKLIST, HOME, IDEA } from "./routes.js";
 import { rememberDirection } from "./services/recommendationApi.js";
@@ -79,9 +79,13 @@ export function restoreSession(saved, pilot = pilotEnabled) {
   };
 }
 
-export function answersMatch(profile, previous) {
-  return previous?.assessmentVersion === 2 && profile.level === previous.level && Boolean(profile.level)
-    && (profile.level === "beginner" || profile.framework === previous.framework)
+export function answersMatch(profile, previous, pilot = pilotEnabled) {
+  if (previous?.assessmentVersion !== 2 || !profile.level || profile.level !== previous.level) return false;
+  if (pilot && profile.level === "beginner") {
+    const row = capabilityFor(profile.skills);
+    return Boolean(row) && row === capabilityFor(previous.skills) && profile.interest === previous.interest;
+  }
+  return (profile.level === "beginner" || profile.framework === previous.framework)
     && profile.interest === previous.interest && profile.timeBudget === previous.timeBudget
     && BRANCHES[profile.level].every(({ id }) => profile.skills[id] === previous.skills?.[id]);
 }

@@ -1,4 +1,5 @@
-import { STEPS, firstMissingStep } from "./quizOptions.js";
+import { pilotEnabled } from "./pilot.js";
+import { assessmentSteps, firstMissingStep } from "./quizOptions.js";
 
 export const HOME = "/";
 export const CHECKLIST = "/quiz/checklist";
@@ -11,15 +12,15 @@ export function skillRoute(index) {
   return index === 0 ? CHECKLIST : CHECKLIST + "/" + (index + 1);
 }
 
-function quizScreen(route, { profile, recommendation }) {
+function quizScreen(route, { profile, recommendation }, pilot) {
   // Keep links from the original two quiz paths usable.
   if (route === HOME) return { route: HOME };
   const section = route?.replace(/^\/quiz\/(guided|checklist)\//, "/quiz/");
   if (section === IDEA && recommendation?.brief) return { route: IDEA };
 
-  const requested = Array.from({ length: STEPS }, (_, i) => skillRoute(i)).indexOf(route);
-  const missing = firstMissingStep(profile);
-  if (section === PREFERENCES || section === TIME) {
+  const requested = Array.from({ length: assessmentSteps(pilot) }, (_, i) => skillRoute(i)).indexOf(route);
+  const missing = firstMissingStep(profile, pilot);
+  if (section === PREFERENCES || section === TIME || (pilot && [skillRoute(2), skillRoute(3)].includes(route))) {
     if (missing === -1) return { route: PREFERENCES };
     return { route: skillRoute(missing), skillIndex: missing };
   }
@@ -31,7 +32,7 @@ function quizScreen(route, { profile, recommendation }) {
   return null;
 }
 
-export function resolveScreen(route, session) {
+export function resolveScreen(route, session, pilot = pilotEnabled) {
   if (route === PROFILE) return { route, profile: true };
   const project = /^\/profile\/projects\/([^/]+)$/.exec(route);
   if (project) {
@@ -42,7 +43,7 @@ export function resolveScreen(route, session) {
     }
   }
 
-  return quizScreen(route, session)
-    ?? quizScreen(session.quizRoute, session)
+  return quizScreen(route, session, pilot)
+    ?? quizScreen(session.quizRoute, session, pilot)
     ?? { route: HOME };
 }

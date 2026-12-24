@@ -106,7 +106,15 @@ function valid(options, value) {
   return typeof value === "string" && Object.hasOwn(options, value);
 }
 
-export function firstMissingStep(profile) {
+export function assessmentSteps(pilot = pilotEnabled) {
+  return pilot ? 2 : 4;
+}
+
+export function firstMissingStep(profile, pilot = pilotEnabled) {
+  if (pilot) {
+    if (profile.level !== "beginner") return 0;
+    return capabilityFor(profile.skills) ? -1 : 1;
+  }
   if (!valid(BRANCHES, profile.level)) return 0;
   const index = BRANCHES[profile.level].findIndex(({ id }) => !valid(LEVELS, profile.skills[id]));
   return index === -1 ? -1 : index + 1;
@@ -135,6 +143,6 @@ export function restoreProfile(input = {}, pilot = pilotEnabled) {
     assessmentVersion: 2, level, skills: ratings,
     framework: valid(FRAMEWORKS, framework) ? framework : "none",
     interest: valid(pilot ? PILOT_INTERESTS : INTERESTS, interest) ? interest : "",
-    timeBudget: valid(TIME_BUDGETS, timeBudget) ? timeBudget : "",
+    timeBudget: pilot && level === "beginner" ? "weekend" : valid(TIME_BUDGETS, timeBudget) ? timeBudget : "",
   };
 }

@@ -17,12 +17,12 @@ test("four restorable decisions per branch use exactly the API evidence keys", (
     let profile = quiz.restoreProfile(prefs, false);
     for (let i=0;i<4;i++) {
       const route = skillRoute(i);
-      assert.equal(resolveScreen(PREFERENCES,{profile}).route,route);
-      assert.equal(resolveScreen(skillRoute(3),{profile}).route,route);
-      assert.equal(resolveScreen("",{profile,quizRoute:route}).skillIndex,i);
+      assert.equal(resolveScreen(PREFERENCES,{profile}, false).route,route);
+      assert.equal(resolveScreen(skillRoute(3),{profile}, false).route,route);
+      assert.equal(resolveScreen("",{profile,quizRoute:route}, false).skillIndex,i);
       profile = quiz.answerStep(profile,i,i ? "new" : level);
     }
-    assert.equal(resolveScreen(PREFERENCES,{profile}).route,PREFERENCES);
+    assert.equal(resolveScreen(PREFERENCES,{profile}, false).route,PREFERENCES);
     assert.deepEqual(validateProfile(profile).profile,profile);
     assert.equal(quiz.pageOnly(profile),level === "beginner");
   }
@@ -32,8 +32,8 @@ test("switching level resets answers and guards Forward, preserving preferences"
   assert.deepEqual(quiz.answerStep(intermediate,0,"intermediate"),intermediate);
   const changed = quiz.answerStep(intermediate,0,"beginner");
   assert.deepEqual(changed,{...prefs,assessmentVersion:2,level:"beginner",skills:{}});
-  assert.equal(resolveScreen(skillRoute(3),{profile:changed}).skillIndex,1);
-  assert.equal(resolveScreen("/quiz/guided/interests",{profile:changed}).skillIndex,1);
+  assert.equal(resolveScreen(skillRoute(3),{profile:changed}, false).skillIndex,1);
+  assert.equal(resolveScreen("/quiz/guided/interests",{profile:changed}, false).skillIndex,1);
   assert.equal(quiz.pageOnly({...changed,skills:{addInteractivity:"independent"}}),true);
   assert.equal(quiz.restoreProfile({ ...intermediate, interest:"travel" }, false).interest,"");
 });
@@ -45,8 +45,8 @@ test("upgrade reopens the original brief and preserves preferences without guess
   const recommendation = {brief:{title:"Old",firstVersion:"HTML and CSS — Layout"}};
   const saved = restoreSession({profile:original,recommendation,recommendationSaved:true,recentIdeas:["Old"],
     seen:[pair,pair,{...pair,directionId:"unknown"}]}, false);
-  assert.equal(resolveScreen("",saved).route,IDEA);
-  assert.equal(resolveScreen("/quiz/guided/idea",saved).route,IDEA);
+  assert.equal(resolveScreen("",saved, false).route,IDEA);
+  assert.equal(resolveScreen("/quiz/guided/idea",saved, false).route,IDEA);
   assert.deepEqual(saved.recommendationProfile,original);
   assert.ok(saved.recommendationSaved);
   assert.deepEqual(saved.recentIdeas,["Old"]);
@@ -56,9 +56,9 @@ test("upgrade reopens the original brief and preserves preferences without guess
   assert.deepEqual(saved.profile.skills,{});
   assert.equal(answersMatch(saved.profile,saved.recommendationProfile),false);
   for(const route of ["/choose-path","/quiz/checklist/7","/quiz/guided/2",PREFERENCES]) {
-    assert.equal(resolveScreen(route,saved).skillIndex,0);
+    assert.equal(resolveScreen(route,saved, false).skillIndex,0);
   }
-  assert.equal(resolveScreen("/profile/projects/abc",saved).projectId,"abc");
+  assert.equal(resolveScreen("/profile/projects/abc",saved, false).projectId,"abc");
 });
 
 test("successful slots outlive the rolling window, level changes and reload until restart", async () => {
@@ -78,7 +78,7 @@ test("successful slots outlive the rolling window, level changes and reload unti
 });
 
 test("old time links and restored sessions open the combined step after skills", () => {
-  assert.equal(resolveScreen(TIME, {profile: {}}).route, skillRoute(0));
-  assert.equal(resolveScreen(TIME, {profile: {...intermediate, interest: ""}}).route, PREFERENCES);
-  assert.equal(resolveScreen("", {profile: intermediate, quizRoute: TIME}).route, PREFERENCES);
+  assert.equal(resolveScreen(TIME, {profile: {}}, false).route, skillRoute(0));
+  assert.equal(resolveScreen(TIME, {profile: {...intermediate, interest: ""}}, false).route, PREFERENCES);
+  assert.equal(resolveScreen("", {profile: intermediate, quizRoute: TIME}, false).route, PREFERENCES);
 });

@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { historyFor, rememberResult, restoreSession } from "../src/quizSession.js";
-import { CHECKLIST, IDEA, PREFERENCES, resolveScreen } from "../src/routes.js";
+import { answersMatch, historyFor, rememberResult, restoreSession } from "../src/quizSession.js";
+import { CHECKLIST, IDEA, PREFERENCES, resolveScreen, skillRoute, TIME } from "../src/routes.js";
+
+import { assessmentSteps, capabilityFor, chooseCapability, firstMissingStep } from "../src/quizOptions.js";
 
 const profile = { assessmentVersion: 2, level: "beginner", interest: "fitness", framework: "vue",
   timeBudget: "weekend", skills: { buildWebPage: "new", addInteractivity: "new", updateData: "new" } };
@@ -102,4 +104,54 @@ test("reviewed, personalized and original results survive reload with delivered 
     assert.deepEqual(historyFor(session).seen[0], { conceptId, directionId });
   }
   assert.equal(session.seen.length, 3);
+});
+
+test("pilot routes require a level and one confirmed capability", () => {
+  const empty = restoreSession(null, true);
+  const pending = reload({ profile: { ...profile, skills: {} } });
+  const complete = reload({ profile: chooseCapability(profile, "page") });
+  assert.equal(assessmentSteps(true), 2);
+  assert.equal(assessmentSteps(false), 4);
+  for (const path of [PREFERENCES, TIME, skillRoute(2), skillRoute(3), "/quiz/guided/interests"]) {
+    assert.equal(resolveScreen(path, empty, true).route, CHECKLIST);
+    assert.equal(resolveScreen(path, pending, true).route, skillRoute(1));
+    assert.equal(resolveScreen(path, complete, true).route, PREFERENCES);
+  }
+  assert.equal(resolveScreen(skillRoute(1), complete, true).skillIndex, 1);
+  assert.equal(resolveScreen("", { ...complete, quizRoute: TIME }, true).route, PREFERENCES);
+});
+
+test("old mixed answers keep the idea until reconfirmation", () => {
+  const pair = { conceptId: "gym", directionId: "guided" };
+  const recommendation = result("gym", "guided", "Gym");
+  const partial = { buildWebPage: "independent", addInteractivity: "with-help" };
+  for (const skills of [partial, { ...partial, updateData: "independent" }]) {
+    const old = { ...profile, skills };
+    const s = reload(reload({ profile: old, pilotVersion: 1, recommendation, savedBy: "owner",
+      recommendationSaved: true, seen: [pair], recentByInterest: { fitness: ["Gym"] } }));
+    assert.equal(firstMissingStep(s.profile, true), 1);
+    assert.equal(resolveScreen(IDEA, s, true).route, IDEA);
+    assert.deepEqual(s.recommendation, recommendation);
+    assert.deepEqual(s.recommendationProfile, old);
+    assert.equal(s.savedBy, "owner");
+    assert.ok(s.recommendationSaved);
+    assert.equal(s.profile.interest, "fitness");
+    assert.deepEqual(historyFor(s), { ...empty, seen: [pair], recentIdeas: ["Gym"] });
+  }
+  for (const row of ["guided", "page", "click", "update"]) {
+    const s = reload({ profile: chooseCapability(profile, row) });
+    assert.equal(capabilityFor(s.profile.skills), row);
+    assert.equal(firstMissingStep(s.profile, true), -1);
+  }
+});
+
+test("hidden time does not change prior idea identity", () => {
+  const previous = { ...profile, timeBudget: "few-weeks" };
+  const s = reload({ profile: previous, recommendation: result("gym", "guided", "Gym") });
+  assert.equal(s.profile.timeBudget, "weekend");
+  assert.equal(s.recommendationProfile.timeBudget, "few-weeks");
+  assert.ok(answersMatch(s.profile, previous, true));
+  assert.ok(!answersMatch(s.profile, previous, false));
+  assert.ok(!answersMatch(chooseCapability(s.profile, "page"), previous, true));
+  assert.ok(!answersMatch({ ...s.profile, interest: "gaming" }, previous, true));
 });
