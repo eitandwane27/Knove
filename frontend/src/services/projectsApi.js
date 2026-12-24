@@ -45,3 +45,11 @@ export function loadProfile(signal, session) {
 export function saveName(displayName, session) {
   return sendJson("/profile", "PUT", { displayName }, session);
 }
+
+export function setPinnedProject(pinnedProjectId, session) {
+  return sendJson("/profile/pin", "PUT", { pinnedProjectId }, session);
+}
+
+export function updateProjectStep(id, key, completed, session) {
+  return sendJson("/projects/" + encodeURIComponent(id) + "/checklist", "PATCH", { key, completed }, session);
+}

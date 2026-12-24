@@ -1,7 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { submitAuth, sendCode, continueWithGoogle, consumeSaveIntent } from "../src/services/authFlow.js";
-import { listProjects, saveProject, updateProjectStatus } from "../src/services/projectsApi.js";
+import { setPinnedProject, updateProjectStep, listProjects, saveProject, updateProjectStatus } from "../src/services/projectsApi.js";
+
+test("pin and step writes use fresh credentials and preserve false and null", async t => {
+  const calls = [];
+  const session = { getToken: () => String(calls.length) };
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    calls.push([url, options.method, options.headers.Authorization, JSON.parse(options.body)]);
+    return calls.length === 3 ? Response.json({ error: "Missing" }, { status: 404 }) : Response.json({});
+  });
+  await setPinnedProject(null, session);
+  await updateProjectStep("a/b", "firstTask", false, session);
+  assert.deepEqual(calls, [
+    ["/api/profile/pin", "PUT", "Bearer 0", { pinnedProjectId: null }],
+    ["/api/projects/a%2Fb/checklist", "PATCH", "Bearer 1", { key: "firstTask", completed: false }],
+  ]);
+  await assert.rejects(setPinnedProject("missing", session), { status: 404, message: "Missing" });
+});
 
 test("Google sign-in returns to the original screen and resumes a save once", async t => {
   const data = new Map();
