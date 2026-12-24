@@ -28,3 +28,18 @@ test("separate tools from instructions only when a known tool list leads the fie
   assert.deepEqual(splitVersion(tools + " — Show the weekly fare."), { tools, action: "Show the weekly fare." });
   assert.deepEqual(splitVersion("Try this: name a player."), { tools: "", action: "Try this: name a player." });
 });
+
+test("the checklist slot only appears on saved briefs and replaces duplicate steps", async t => {
+  const { createServer } = await import("vite");
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false } });
+  t.after(() => vite.close());
+  const { default: Brief } = await vite.ssrLoadModule("/src/components/ProjectBrief.jsx");
+  const recommendation = { brief: { title: "Demo", firstTask: "Build it", firstVersion: "React: Start" } };
+  const show = saved => renderToStaticMarkup(createElement(Brief, { saved, recommendation, checklist: "Track progress" }));
+  assert.match(show(true), /Track progress/);
+  assert.doesNotMatch(show(true), /Build it/);
+  assert.match(show(false), /Build it/);
+  assert.doesNotMatch(show(false), /Track progress/);
+});

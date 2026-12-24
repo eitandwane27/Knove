@@ -37,11 +37,18 @@ function Highlight({ icon, label, text, order = 0 }) {
   );
 }
 
-export default function ProjectBrief({ recommendation, profile, saved, previous, headingRef, children }) {
+export default function ProjectBrief({ recommendation, profile, saved, checklist, previous, headingRef, children }) {
   const moving = useMotionAllowed();
   const { spring, transition } = useMotionTokens();
-  const { brief, source } = recommendation;
-  const { tools, action } = splitVersion(brief.firstVersion);
+  const { source } = recommendation;
+  const tracking = saved && checklist;
+  // The saved checklist already displays these instructions.
+  const brief = tracking
+    ? { ...recommendation.brief, firstTask: undefined, portfolioProof: undefined, demoTarget: undefined }
+    : recommendation.brief;
+  const version = splitVersion(brief.firstVersion);
+  const tools = version.tools;
+  const action = tracking && recommendation.stepKeys?.includes("firstVersion") ? "" : version.action;
   const pilot = Boolean(recommendation.deliveredMode);
   // Original ideas use a title slug for directionId and carry the row in conceptId.
   const row = recommendation.deliveredMode === "original"
@@ -70,7 +77,7 @@ export default function ProjectBrief({ recommendation, profile, saved, previous,
           <div>
             <div className="brief-meta">{saved ? "Saved project" : topic || "Your project idea"}{exercise && " · Coding exercise"}{source === "sample" && " · Starter brief"}</div>
             <h1 id="brief-heading" ref={headingRef} tabIndex={-1}>{readableText(brief.title)}</h1>
-            <p>{readableText(brief.realLifeExample) || action}</p>
+            {(brief.realLifeExample || action) && <p>{readableText(brief.realLifeExample) || action}</p>}
             {previous && <p className="brief-previous">This idea is based on your previous answers.</p>}
           </div>
         </header>
@@ -97,6 +104,7 @@ export default function ProjectBrief({ recommendation, profile, saved, previous,
             <Highlight icon="design" label="Design direction" text={readableText(brief.portfolioProof)} order={1} />
             <Highlight icon="start" label="Your first step" text={readableText(brief.firstTask)} order={2} />
           </>}
+          {tracking}
           <div className="brief-actions">{children}</div>
         </div>
         <div className="brief-extras">
@@ -104,7 +112,7 @@ export default function ProjectBrief({ recommendation, profile, saved, previous,
             <details>
               <summary>How do I make my first page?</summary>
               <p>Open a text editor and save a new file as <code>index.html</code>. Add this line and save again.</p>
-              <p><code>{starterHeading(brief.firstTask)}</code></p>
+              <p><code>{starterHeading(recommendation.brief.firstTask)}</code></p>
               <p>Open the file in your browser to see your heading. Try changing the words, saving the file and refreshing the page.</p>
             </details>
           )}

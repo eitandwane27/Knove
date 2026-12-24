@@ -33,3 +33,19 @@ test("Focus renders each project once, using trusted art and confirmed progress"
   assert.match(show({ errors: { "a/b": { key: "firstVersion", message: "Failed" } } }), /Failed.*Retry/s);
   assert.doesNotMatch(show({ library: { ...library, projects: [{ ...project, stepKeys: [] }] } }), /Other projects|Project checklist/);
 });
+
+test("saved routes share the library including unpinned briefs and recovery states", async t => {
+  const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false } });
+  t.after(() => vite.close());
+  const { ProfileView } = await vite.ssrLoadModule("/src/components/MyProfile.jsx");
+  const { Account } = await vite.ssrLoadModule("/src/Account.jsx");
+  const show = props => render(h(Account.Provider, { value: { user: {}, ready: true, displayName: "Alex" } },
+    h(ProfileView, { library: { ...library, pinnedProjectId: null }, pending: {}, errors: {}, finderRoute: "/quiz", ...props })));
+  assert.match(show(), /Search projects.*Pin Lantern/s);
+  assert.match(show({ projectId: project._id }), /Project checklist.*1 of 1.*Back to saved projects/s);
+  const legacy = { ...project, brief: { title: "Old", firstVersion: "React: Legacy goal" } };
+  assert.equal(show({ library: { projects: [legacy] }, projectId: legacy._id }).match(/Legacy goal/g)?.length, 1);
+  assert.match(show({ projectId: "missing" }), /isn’t in your saved projects/);
+  assert.match(show({ library: { projects: [] } }), /Find a project/);
+  assert.match(show({ library: null, loadError: "Offline" }), /Offline.*Try again/s);
+});

@@ -93,7 +93,7 @@ test("only confirmed guests see the guest layout while opening My profile", asyn
 
   const member = render({ ready: true, user: {}, displayName: "Alex" });
   assert.doesNotMatch(member, /profile-guest|profile-art/);
-  assert.match(member, /profile-avatar.*Alex.*Sign out.*profile-library.*Loading saved projects/s);
+  assert.match(member, /Saved projects.*<details.*Account.*Alex.*Edit name.*Sign out.*profile-library.*Loading saved projects/s);
   assert.match(member, /class="visually-hidden" role="status">Loading saved projects/);
   assert.equal(member.match(/class="skeleton-count"/g)?.length, 4);
   assert.equal(member.match(/class="profile-project"/g)?.length, 3);

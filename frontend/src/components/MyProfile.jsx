@@ -1,24 +1,17 @@
 import { CodingBot, LaunchIcon, Planet } from "./HeroArt.jsx";
-import { FolderSimple } from "@phosphor-icons/react/dist/csr/FolderSimple";
-import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { ReducedMotionConfig, useMotionTokens } from "@animate-ui/react/utils/motion";
 import { useMotionAllowed } from "../landingMotion.js";
-import { listProjects, updateProjectStatus } from "../services/projectsApi.js";
+import { listProjects, setPinnedProject, updateProjectStep, updateProjectStatus } from "../services/projectsApi.js";
 import { useAccount } from "../Account.jsx";
 import { PROFILE } from "../routes.js";
-import { readableText } from "../briefText.js";
+import { defaultFilters, initialLibrary, libraryReducer, statuses } from "../focusLibrary.js";
+import FocusDashboard from "./FocusDashboard.jsx";
+import ProjectChecklist, { SaveError } from "./ProjectChecklist.jsx";
 import AuthDialog from "./AuthDialog.jsx";
 import ProjectBrief from "./ProjectBrief.jsx";
 import { FlowButton, FlowLabel, FlowNotice } from "./FlowMotion.jsx";
-
-const STATUS_LABELS = {
-  "not-started": "Not started",
-  ongoing: "Ongoing",
-  done: "Done",
-  discarded: "Discarded",
-};
 
 function SavedProjectsSkeleton() {
   return (
@@ -26,7 +19,7 @@ function SavedProjectsSkeleton() {
       <span className="visually-hidden" role="status">Loading saved projects…</span>
       <div className="projects-skeleton" aria-hidden="true">
         <ul className="project-counts">
-          {Object.keys(STATUS_LABELS).map(status => (
+          {Object.keys(statuses).map(status => (
             <li key={status}><span className="skeleton-count" /><span className="skeleton-label" /></li>
           ))}
         </ul>
@@ -46,64 +39,65 @@ function SavedProjectsSkeleton() {
   );
 }
 
-function ProjectRow({ project, onUpdate }) {
-  const { clerk } = useAccount();
-  const title = readableText(project.brief.title);
-  const [pendingStatus, setPendingStatus] = useState(null);
-  const [error, setError] = useState("");
+export default function MyProfile(props) {
+  const { ready, user, clerk } = useAccount();
+  const account = ready ? user?.id : null;
+  const session = clerk?.session;
+  const [state, dispatch] = useReducer(libraryReducer, undefined, initialLibrary);
+  const [filters, setFilters] = useState(defaultFilters);
+  const [version, setVersion] = useState(0);
+  const generation = useRef(0);
+  const requests = useRef(new Map());
+  const sequence = useRef(0);
 
-  async function changeStatus(event) {
-    const status = event.target.value;
-    setPendingStatus(status);
-    setError("");
+  useEffect(() => {
+    const scope = { account, generation: ++generation.current };
+    dispatch({ ...scope, type: "load" });
+    requests.current.clear();
+    if (!account || !session || session.user.id !== account) return;
+    const controller = new AbortController();
+    listProjects(controller.signal, session).then(library => {
+      if (!controller.signal.aborted) dispatch({ ...scope, type: "loaded", library });
+    }).catch(error => {
+      if (!controller.signal.aborted) dispatch({ ...scope, type: "loadFailed", message: error.message });
+    });
+    return () => controller.abort();
+  }, [account, session, version]);
+
+  async function write(lock, change, send) {
+    if (requests.current.has(lock) || session?.user.id !== account || state.account !== account) return;
+    const id = ++sequence.current;
+    requests.current.set(lock, id);
+    const operation = { account, generation: state.generation, id, lock, ...change };
+    dispatch({ ...operation, type: "begin" });
     try {
-      const { project: updatedProject } = await updateProjectStatus(project._id, status, clerk.session);
-      onUpdate(updatedProject);
-    } catch (err) {
-      setError(err.message);
+      const result = await send();
+      dispatch({ ...operation, type: "success", result });
+    } catch (error) {
+      dispatch({ ...operation, type: "failure", message: error.message });
     } finally {
-      setPendingStatus(null);
+      if (requests.current.get(lock) === id) requests.current.delete(lock);
     }
   }
 
-  return (
-    <li className="profile-project">
-      <a className="profile-project-link" href={`#${PROFILE}/projects/${encodeURIComponent(project._id)}`}>
-        <FolderSimple size={26} weight="duotone" aria-hidden="true" />
-        <span>{title}</span>
-      </a>
-      <label className="profile-project-status" data-status={pendingStatus ?? project.status}>
-        {pendingStatus && <span role="status">Saving…</span>}
-        <select
-          aria-label={`Status for ${title}`}
-          value={pendingStatus ?? project.status}
-          onChange={changeStatus}
-          disabled={pendingStatus !== null}
-        >
-          {Object.entries(STATUS_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-        <CaretDown size={16} weight="bold" aria-hidden="true" />
-      </label>
-      {error && <FlowNotice className="profile-project-error" role="alert">{error}</FlowNotice>}
-    </li>
-  );
+  return <ProfileView {...props} {...(account && state.account === account ? state : initialLibrary())}
+    filters={filters} onFilters={setFilters} refresh={() => setVersion(value => value + 1)}
+    onPin={pinnedProjectId => write("pin", { pinnedProjectId }, () => setPinnedProject(pinnedProjectId, session))}
+    onStatus={(id, status) => write(id, { status }, () => updateProjectStatus(id, status, session))}
+    onStep={(id, key, completed) => write(id, { key, completed }, () => updateProjectStep(id, key, completed, session))} />;
 }
 
-export default function MyProfile({ projectId, finderRoute }) {
+export function ProfileView({ projectId, finderRoute, loadError, refresh, ...dashboard }) {
+  const { library, pending, errors, onStep, onStatus } = dashboard;
   const { clerk, ready, user, displayName, editName, profileError } = useAccount();
   const moving = useMotionAllowed();
   const { spring, transition } = useMotionTokens();
-  const [library, setLibrary] = useState(null);
   const [error, setError] = useState(null);
   const [authMode, setAuthMode] = useState(null);
   const [signingOut, setSigningOut] = useState(false);
-  const [loadVersion, setLoadVersion] = useState(0);
   const briefHeading = useRef(null);
   const selected = library?.projects.find(project => project._id === projectId);
   const guest = ready && !user;
-  const hasProfile = user && displayName;
 
   function reveal(delay = 0, distance = 8) {
     return {
@@ -115,24 +109,7 @@ export default function MyProfile({ projectId, finderRoute }) {
 
   useEffect(() => {
     briefHeading.current?.focus({ preventScroll: true });
-  }, [selected]);
-
-  useEffect(() => {
-    if (!ready || !user) return;
-    const controller = new AbortController();
-    listProjects(controller.signal, clerk.session)
-      .then(setLibrary)
-      .catch(err => {
-        if (!controller.signal.aborted) setError(err);
-      });
-    return () => controller.abort();
-  }, [loadVersion, ready, user, clerk]);
-
-  function refresh() {
-    setError(null);
-    setLibrary(null);
-    setLoadVersion(version => version + 1);
-  }
+  }, [selected?._id]);
 
   async function logout() {
     setSigningOut(true);
@@ -147,16 +124,13 @@ export default function MyProfile({ projectId, finderRoute }) {
     }
   }
 
-  function replaceProject(updatedProject) {
-    setLibrary(current => current && {
-      ...current,
-      projects: current.projects.map(project => project._id === updatedProject._id ? updatedProject : project),
-    });
-  }
-
-  if (selected) {
+  if (selected?.brief) {
+    const failed = errors[selected._id];
     return (
-      <ProjectBrief recommendation={selected} saved headingRef={briefHeading}>
+      <ProjectBrief recommendation={selected} saved headingRef={briefHeading}
+        checklist={selected.stepKeys?.length ? <ProjectChecklist project={selected} pending={pending[selected._id]}
+          error={failed} onStep={onStep} /> : null}>
+        {failed?.status && <SaveError error={failed} retry={() => onStatus(selected._id, failed.status)} />}
         <FlowButton asChild><a className="btn btn--secondary" href={`#${PROFILE}`}>Back to saved projects</a></FlowButton>
       </ProjectBrief>
     );
@@ -164,7 +138,7 @@ export default function MyProfile({ projectId, finderRoute }) {
 
   return (
     <ReducedMotionConfig>
-    <section aria-labelledby="profile-title" className={guest ? "wrap profile profile-guest" : "wrap profile"}>
+    <section aria-labelledby="profile-title" className={guest ? "wrap profile profile-guest" : "wrap profile focus-profile"}>
       {guest && (
         <motion.div className="profile-art" aria-hidden="true" {...reveal(0, 16)}>
           <Planet />
@@ -173,53 +147,36 @@ export default function MyProfile({ projectId, finderRoute }) {
         </motion.div>
       )}
       <header className="profile-overview">
-        {hasProfile && <motion.span className="profile-avatar" aria-hidden="true" {...reveal()}>{user.imageUrl ? <img src={user.imageUrl} alt="" /> : displayName.slice(0, 2)}</motion.span>}
-        <div>
-          <h1 id="profile-title" tabIndex={-1}>My profile</h1>
-          {hasProfile && <>
-            <p>{displayName} <button className="auth-switch edit-name" type="button" onClick={editName}>Edit name</button></p>
+        <h1 id="profile-title" tabIndex={-1}>{guest ? "My profile" : "Saved projects"}</h1>
+        {user && <details className="focus-account">
+          <summary>Account</summary>
+          <div>
+            <strong>{displayName}</strong>
             <p>{user.primaryEmailAddress?.emailAddress}</p>
+            <button className="auth-switch" type="button" onClick={editName}>Edit name</button>
             {profileError && <p role="alert">{profileError}</p>}
-          </>}
-        </div>
-        {user && <FlowButton className="btn btn--secondary" type="button" disabled={signingOut} onClick={logout}><FlowLabel>{signingOut ? "Signing out…" : "Sign out"}</FlowLabel></FlowButton>}
+            <FlowButton className="btn btn--secondary" type="button" disabled={signingOut} onClick={logout}>
+              <FlowLabel>{signingOut ? "Signing out…" : "Sign out"}</FlowLabel>
+            </FlowButton>
+          </div>
+        </details>}
       </header>
-      {library && error && <FlowNotice role="alert">{error.message}</FlowNotice>}
+      {error && <FlowNotice role="alert">{error.message}</FlowNotice>}
       {library && projectId ? (
         <motion.div className="profile-empty" {...reveal(0.08)}>
           <p>This project isn’t in your saved projects.</p>
           <FlowButton asChild><a className="btn btn--secondary" href={`#${PROFILE}`}>Back to saved projects</a></FlowButton>
         </motion.div>
       ) : !guest ? (
-        <motion.div className="profile-library" {...reveal(0.08)}>
-          <h2 className="profile-projects-heading">Saved projects</h2>
-          {!library && !error ? (
+        library?.projects.length ? <FocusDashboard {...dashboard} /> : (
+        <div className="profile-library">
+          {!library && !loadError ? (
             <SavedProjectsSkeleton />
           ) : !library ? (
             <div className="profile-empty">
-              <FlowNotice role="alert">{error.message}</FlowNotice>
+              <FlowNotice role="alert">{loadError}</FlowNotice>
               <FlowButton className="btn btn--secondary" type="button" onClick={refresh}>Try again</FlowButton>
             </div>
-          ) : library.projects.length ? (
-            <>
-              <ul className="project-counts" role="list" aria-label="Projects by status">
-                {Object.entries(STATUS_LABELS).map(([status, label]) => (
-                  <li key={status} data-status={status}>
-                    <strong>{library.projects.filter(project => project.status === status).length}</strong>
-                    <span>{label}</span>
-                  </li>
-                ))}
-              </ul>
-              <ul className="saved-projects" role="list">
-                {library.projects.map(project => (
-                  <ProjectRow
-                    key={project._id}
-                    project={project}
-                    onUpdate={replaceProject}
-                  />
-                ))}
-              </ul>
-            </>
           ) : (
             <div className="profile-empty">
               <div aria-hidden="true"><CodingBot /></div>
@@ -227,7 +184,7 @@ export default function MyProfile({ projectId, finderRoute }) {
               <FlowButton asChild><a className="btn btn--primary" href={`#${finderRoute}`}>Find a project</a></FlowButton>
             </div>
           )}
-        </motion.div>
+        </div>)
       ) : (
         <>
           <motion.p {...reveal(0.04)}>Sign in to reopen your saved projects and update their status.</motion.p>

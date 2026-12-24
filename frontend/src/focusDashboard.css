@@ -158,3 +158,39 @@
   .focus-rows .focus-status::before { display: none; }
   .focus-rows select { padding: 0; font-size: .875rem; }
 }
+
+.flow-main:has(.focus-profile) { --sky-background: #fafcff; }
+.profile.focus-profile {
+  position: relative;
+  max-width: 72rem;
+  inline-size: min(72rem, calc(100% - 2 * var(--gutter)));
+  margin-top: 20px;
+  padding-top: 0;
+  color: #102445;
+}
+.focus-profile .profile-overview { min-height: 48px; padding-right: 285px; }
+.focus-profile #profile-title { font-size: 2.625rem; line-height: 1.1; }
+.focus-account { position: relative; z-index: 2; }
+.focus-account summary { cursor: pointer; line-height: 44px; font-size: .9375rem; }
+.focus-account > div {
+  position: absolute;
+  width: min(275px, 85vw);
+  padding: 16px;
+  background: white;
+  box-shadow: 0 8px 30px #10244520;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.focus-account .auth-switch { display: block; margin: 0; min-height: 44px; }
+.focus-account .btn { width: 100%; }
+.brief-sheet .focus-checklist { margin-block: 12px 20px; border: 1px solid var(--line); }
+@media (max-width: 800px) {
+  .focus-profile .profile-overview { justify-content: space-between; padding: 0; gap: 6px; }
+  .focus-profile #profile-title { font-size: clamp(1.5rem, 8.2vw, 2rem); }
+  .focus-account > div { right: 0; }
+  .profile.focus-profile { margin-top: 6px; }
+}
+
+@media (max-width: 355px) {
+  .focus-actions a, .focus-actions .focus-status { flex: 1 0 100%; }
+}
