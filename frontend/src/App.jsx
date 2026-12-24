@@ -45,6 +45,9 @@ export default function App() {
   const reveal = useRef(null);
   const [error, setError] = useState(null);
   const noMatches = ["EXHAUSTED", "NO_FIT"].includes(error?.code);
+  const errorMessage = pilotEnabled && error?.code === "EXHAUSTED"
+    ? "You’ve seen every match for these answers. Try another interest."
+    : error?.message;
   const pending = useRef(null);
   const main = useRef(null);
   const [confirmRestart, setConfirmRestart] = useState(false);
@@ -260,7 +263,7 @@ export default function App() {
               remindToSave={remindToSave}
               onAnother={canRegenerate && !noMatches ? submit : undefined}
               generating={submitting}
-              generationError={error?.message}
+              generationError={errorMessage}
               recommendation={session.recommendation}
               saved={saved}
               onSaved={markRecommendationSaved}
@@ -289,7 +292,7 @@ export default function App() {
             onStartOver={startOver}
             onSubmit={submit}
             submitting={submitting}
-            error={error?.message}
+            error={errorMessage}
             noMatches={noMatches}
           />
         )}
