@@ -1,3 +1,5 @@
+import { chooseCapability, restoreProfile } from "../src/quizOptions.js";
+import { validateProfile } from "../../backend/models/recommendationProfile.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { requestRecommendation, rememberDirection } from "../src/services/recommendationApi.js";
@@ -30,4 +32,26 @@ test("older results need no IDs and guided IDs stay out of saved briefs", async 
   await assert.rejects(requestRecommendation({},undefined,[],seen), {code:"EXHAUSTED"});
   await assert.rejects(saveProject(result), {status:409});
   assert.deepEqual(requests,[{seen},older]);
+});
+
+test("submitted capabilities use the existing API contract", async t => {
+  const base = restoreProfile({ assessmentVersion: 2, level: "beginner", framework: "vue", interest: "fitness" }, true);
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (_, request) => {
+    requests.push(JSON.parse(request.body));
+    return Response.json({ brief: {} });
+  });
+  const N = "new", I = "independent";
+  for (const [row, buildWebPage, addInteractivity, updateData] of [
+    ["guided", N,N,N], ["page", I,N,N], ["click", I,I,N], ["update", I,I,I],
+  ]) {
+    await requestRecommendation(chooseCapability(base, row));
+    const body = requests.shift();
+    assert.equal(body.framework, "none");
+    assert.equal(body.timeBudget, "weekend");
+    assert.equal(body.assessmentVersion, 2);
+    assert.equal(body.level, "beginner");
+    assert.ok(!("capability" in body));
+    assert.deepEqual(validateProfile(body).profile.skills, { buildWebPage, addInteractivity, updateData });
+  }
 });

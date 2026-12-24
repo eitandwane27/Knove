@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { historyFor, rememberResult, restoreSession } from "../src/quizSession.js";
 import test from "node:test";
 import { enableBeginnerPilot } from "../../backend/models/beginnerCatalog.js";
 import { validateProfile } from "../../backend/models/recommendationProfile.js";
@@ -40,4 +41,27 @@ test("changing capability fully replaces earlier ratings", () => {
     { ...update.skills, updateData: "unknown" }, { ...update.skills, buildWebPage: N }])
     assert.equal(capabilityFor(skills), "");
   for (const key of ["constructor", "other", null]) assert.equal(chooseCapability(base, key), base);
+});
+
+test("a restored Update session exhausts without changing tiers", () => {
+  const profile = chooseCapability({ ...beginner, interest: "fitness" }, "update");
+  let session = restoreSession({ profile }, true);
+  const ids = new Set();
+  function draw() {
+    const { seen, recentIdeas } = historyFor(session);
+    return selectPilot(session.profile, seen, recentIdeas, () => 0);
+  }
+  for (let i = 0; i < 25; i++) {
+    const { entry } = draw();
+    assert.equal(entry.row, "update");
+    ids.add(entry.conceptId);
+    const result = { conceptId: entry.conceptId, directionId: entry.directionId,
+      brief: { title: entry.title, firstVersion: "JavaScript — Track a value" } };
+    session = rememberResult(session, result, historyFor(session).recentIdeas);
+    session = restoreSession(JSON.parse(JSON.stringify(session)), true);
+  }
+  assert.equal(ids.size, 25);
+  assert.equal(draw().reason, "EXHAUSTED");
+  session.profile = chooseCapability(session.profile, "click");
+  assert.equal(draw().entry.row, "click");
 });
