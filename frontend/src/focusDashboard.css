@@ -1,0 +1,160 @@
+.focus-dashboard, .focus-checklist {
+  color: #102445;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.focus-dashboard :is(button, select), .focus-error button {
+  color: inherit;
+  background: transparent;
+  border: none;
+  min-height: 44px;
+  font-size: .9375rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+.focus-dashboard :disabled { cursor: wait; opacity: .75; }
+.focus-dashboard select option { background: white; color: #102445; }
+.focus-dashboard a { color: inherit; text-decoration: none; }
+.focus-dashboard a:hover, .focus-dashboard button:hover, .focus-error button { text-decoration: underline; }
+.focus-dashboard :focus-visible, .focus-checklist :focus-visible {
+  outline: 3px solid #1684ec;
+  outline-offset: 2px;
+}
+.focus-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: white;
+  padding-inline: 16px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  width: 272px;
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+.focus-search input { width: 100%; min-width: 0; height: 46px; border: none; background: none; color: inherit; }
+.focus-search input::placeholder { color: #324561; }
+.focus-tools, .focus-tools > div, .focus-actions, .focus-pinned, .focus-rows a, .focus-actions a {
+  display: flex;
+  align-items: center;
+}
+.focus-tools { justify-content: space-between; gap: 6px; margin: 18px 0; }
+.focus-tools > div { gap: 5px; }
+.focus-tools button { padding: 0 14px; border-radius: 24px; }
+.focus-tools button span { margin-left: 4px; }
+.focus-tools button[aria-pressed="true"] { background: #102445; color: white; }
+.focus-tools select:first-of-type { display: none; background: #e4efff; border-radius: 12px; padding-left: 7px; }
+.focus-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px;
+  align-items: center;
+  padding: 26px 34px 30px;
+  background: #102e58;
+  color: white;
+  border-radius: 22px;
+}
+.focus-panel h2 { font-size: clamp(2rem, 3.1vw, 2.75rem); line-height: 1.1; letter-spacing: -.04em; margin: 9px 0 14px; }
+.focus-panel p { font-size: 1.0625rem; max-width: 46ch; color: #e1efff; line-height: 1.5; }
+.focus-pinned { gap: 8px; color: #cde4ff; font-weight: 600; font-size: .9375rem; }
+.focus-pinned button { text-decoration: underline; text-underline-offset: 3px; }
+.focus-actions { margin-top: 24px; gap: 14px; flex-wrap: wrap; }
+.focus-actions a {
+  background: white;
+  color: #102445;
+  border-radius: 12px;
+  min-height: 48px;
+  padding-inline: 21px;
+  font-weight: 600;
+  justify-content: center;
+  gap: 16px;
+}
+.focus-status { display: flex; position: relative; width: 152px; }
+.focus-status select { width: 100%; padding-inline: 29px 5px; }
+.focus-actions .focus-status { background: #1d406e; border-radius: 12px; width: 140px; padding-right: 8px; }
+.focus-status::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 4px);
+  left: 12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #7c8ca4;
+  pointer-events: none;
+}
+.focus-status[data-value="ongoing"]::before { background: #087af2; }
+.focus-status[data-value="done"]::before { background: #11925e; }
+.focus-status[data-value="discarded"]::before { background: #be542e; }
+
+.focus-checklist { background: white; padding: 17px 22px 12px; border-radius: 16px; min-width: 0; }
+.focus-checklist > div:first-child { display: flex; justify-content: space-between; align-items: center; font-size: .875rem; }
+.focus-checklist h3 { font-size: 1.1875rem; margin: 0; }
+.focus-checklist progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  margin: 9px 0 7px;
+  border: none;
+  background: #e4ecf6;
+  accent-color: var(--iris);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.focus-checklist progress::-webkit-progress-bar { background: #e4ecf6; }
+.focus-checklist progress::-webkit-progress-value { background: var(--iris); border-radius: 6px; }
+.focus-checklist progress::-moz-progress-bar { background: var(--iris); }
+.focus-checklist label { display: flex; gap: 12px; padding-block: 11px; min-height: 44px; font-size: .9375rem; cursor: pointer; }
+.focus-checklist label + label { border-top: 1px solid #e3edf8; }
+.focus-checklist input { flex: none; margin: 2px 0 0; width: 18px; height: 18px; accent-color: var(--iris); }
+.focus-checklist input:checked + span { color: #526581; }
+.focus-dashboard > h2 { font-size: 1.375rem; margin: 21px 0 12px; letter-spacing: -.03em; }
+.focus-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; margin: 0; padding: 0; list-style: none; }
+.focus-rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-block: 10px;
+}
+.focus-rows a { gap: 14px; font-size: 1.0625rem; font-weight: 550; min-height: 44px; }
+.focus-rows button { color: #496081; display: grid; place-items: center; }
+.focus-rows button:hover { color: var(--iris); }
+.focus-icon { flex: none; width: 46px; height: 46px; border-radius: 15px; background: #dfedff; display: grid; place-items: center; }
+.focus-rows li:nth-child(3n+2) .focus-icon { background: #dff6ec; }
+.focus-rows li:nth-child(3n) .focus-icon { background: #ffead2; }
+.focus-icon img { width: 80%; }
+.focus-rows :is(.focus-error, [role="status"]) { grid-column: 1 / -1; }
+.focus-error { color: var(--error); background: white; border-radius: 10px; padding-inline: 10px; }
+.focus-error button { display: inline-block; }
+@media (max-width: 960px) {
+  .focus-rows { grid-template-columns: minmax(0, 1fr); }
+  .focus-panel { gap: 18px; padding: 20px; }
+  .focus-actions { gap: 8px; }
+  .focus-actions a { padding-inline: 12px; gap: 6px; }
+}
+@media (max-width: 800px) {
+  .focus-tools > div { display: none; }
+  .focus-tools select:first-of-type { display: block; }
+  .focus-tools select { max-width: 50%; font-size: .875rem; }
+  .focus-tools { margin: 12px 0; }
+  .focus-search { position: static; width: 100%; margin-top: 12px; }
+  .focus-panel { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .focus-panel h2 { font-size: 1.75rem; margin: 0 0 8px; }
+  .focus-panel p { font-size: 1rem; }
+  .focus-actions { margin-top: 14px; }
+  .focus-actions a { flex: 1; font-size: .9375rem; padding-inline: 4px; }
+  .focus-actions .focus-status { width: 129px; }
+  .focus-checklist { padding: 14px 12px 8px; }
+  .focus-checklist label { gap: 9px; }
+  .focus-dashboard > h2 { font-size: 1.25rem; }
+}
+@media (max-width: 560px) {
+  .focus-rows a { font-size: .9375rem; gap: 6px; }
+  .focus-icon { width: 34px; height: 34px; border-radius: 12px; }
+  .focus-rows .focus-status { width: 96px; }
+  .focus-rows .focus-status::before { display: none; }
+  .focus-rows select { padding: 0; font-size: .875rem; }
+}

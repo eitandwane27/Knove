@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createElement as h } from "react";
+import { renderToStaticMarkup as render } from "react-dom/server";
+import { createServer } from "vite";
+
+const project = {
+  _id: "a/b", status: "ongoing", interest: "../untrusted",
+  brief: { title: "Lantern", firstVersion: "HTML and CSS: Add <h1>Title</h1>", realLifeExample: "A poster" },
+  stepKeys: ["firstVersion"], completedStepKeys: ["firstVersion", "absent"],
+};
+const other = { ...project, _id: "two", interest: "fitness", brief: { title: "Run" } };
+const library = { projects: [project, other], pinnedProjectId: project._id };
+
+test("Focus renders each project once, using trusted art and confirmed progress", async t => {
+  const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false } });
+  t.after(() => vite.close());
+  const { default: Dashboard } = await vite.ssrLoadModule("/src/components/FocusDashboard.jsx");
+  const show = props => render(h(Dashboard, { library, ...props }));
+  const html = show({ pending: { "a/b": { key: "firstVersion" } } });
+  assert.equal(html.match(/href="#\/profile\/projects\/a%2Fb"/g)?.length, 1);
+  assert.match(html, /Other projects/);
+  assert.match(html, /1 of 1/);
+  assert.match(html, /checkbox[^>]*disabled[^>]*checked/);
+  assert.match(html, /Saving/);
+  assert.match(html, /Add &lt;h1&gt;Title/);
+  assert.doesNotMatch(html, /HTML and CSS/);
+  assert.match(html, /interests\/fitness.webp/);
+  const rows = show({ library: { projects: library.projects }, errors: { pin: { message: "Offline" } } });
+  assert.doesNotMatch(rows, /Other projects|untrusted|Project checklist/);
+  assert.match(rows, /role="alert".*Offline.*Retry/s);
+  assert.match(show({ filters: { query: "missing" } }), /Clear filters/);
+  assert.match(show({ errors: { "a/b": { key: "firstVersion", message: "Failed" } } }), /Failed.*Retry/s);
+  assert.doesNotMatch(show({ library: { ...library, projects: [{ ...project, stepKeys: [] }] } }), /Other projects|Project checklist/);
+});

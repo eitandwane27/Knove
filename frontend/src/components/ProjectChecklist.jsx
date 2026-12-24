@@ -1,0 +1,28 @@
+import { readableText, splitVersion } from "../briefText.js";
+
+export function SaveError({ error, retry }) {
+  return error && <div className="focus-error" role="alert">
+    {error.message} <button type="button" onClick={retry}>Retry</button>
+  </div>;
+}
+
+export default function ProjectChecklist({ project, pending, error, onStep }) {
+  const { _id, brief, stepKeys = [], completedStepKeys = [] } = project;
+  if (!stepKeys.length) return null;
+  const done = stepKeys.filter(key => completedStepKeys.includes(key)).length;
+  return (
+    <section className="focus-checklist" aria-label="Project checklist">
+      <div><h3>Project checklist</h3><span>{done} of {stepKeys.length}</span></div>
+      <progress aria-label="Completed steps" max={stepKeys.length} value={done} />
+      {stepKeys.map(key => (
+        <label key={key}>
+          <input type="checkbox" checked={completedStepKeys.includes(key)} disabled={!!pending}
+            onChange={event => onStep(_id, key, event.target.checked)} />
+          <span>{key === "firstVersion" ? splitVersion(brief[key]).action : readableText(brief[key])}</span>
+        </label>
+      ))}
+      {pending?.key && <span role="status">Saving…</span>}
+      {error?.key && <SaveError error={error} retry={() => onStep(_id, error.key, error.completed)} />}
+    </section>
+  );
+}
