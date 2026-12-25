@@ -71,6 +71,13 @@ function recentList(ideas) {
   return Array.isArray(ideas) ? [...new Set(ideas.filter(i => typeof i === "string" && i.trim()))].slice(0, 12) : [];
 }
 
+export function projectReceipt(project) {
+  return {
+    id: project._id, savedAt: project.savedAt,
+    quick: project.status === "not-started" && !project.completedStepKeys?.length,
+  };
+}
+
 export function restoreSession(saved, pilot = pilotEnabled) {
   const profile = restoreProfile(saved?.profile ?? {}, pilot);
   const result = saved?.recommendation;
@@ -91,7 +98,7 @@ export function restoreSession(saved, pilot = pilotEnabled) {
     recommendationSaved: Boolean(recommendation && saved.recommendationSaved === true),
     savedBy: recommendation && typeof saved.savedBy === "string" ? saved.savedBy : null,
     receipt: recommendation && saved.recommendationSaved && typeof saved.receipt?.id === "string" &&
-      typeof saved.receipt.savedAt === "string" ? { id: saved.receipt.id, savedAt: saved.receipt.savedAt } : null,
+      typeof saved.receipt.savedAt === "string" ? { id: saved.receipt.id, savedAt: saved.receipt.savedAt, quick: saved.receipt.quick === true } : null,
     ...(pilot ? {
       pilotVersion: 1,
       recentByInterest: Object.fromEntries(Object.keys(PILOT_INTERESTS).map(id =>

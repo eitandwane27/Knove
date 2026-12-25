@@ -64,6 +64,15 @@ async function saveProject(request, response) {
   return response.json({ project: withStatus(result.value), created: Boolean(result.lastErrorObject?.upserted) });
 }
 
+// The project write has committed. A pin failure must not suppress Undo.
+async function reconcilePin(db, filter, update) {
+  try {
+    await db.collection("profiles").updateOne(filter, update);
+  } catch (error) {
+    console.warn("Project pin update failed:", error.name);
+  }
+}
+
 async function unsaveProject(request, response) {
   const { db, account } = response.locals;
   const id = request.params.id;
@@ -93,7 +102,7 @@ async function unsaveProject(request, response) {
     return response.status(409).json({ error: "This project has changed. Refresh to see its latest progress." });
   }
   if (modifiedCount) {
-    await db.collection("profiles").updateOne(
+    await reconcilePin(db,
       { _id: account._id, pinnedProjectId: id }, { $set: { pinnedProjectId: null, undoPin: undoId } },
     );
   }
@@ -109,7 +118,7 @@ async function restoreProject(request, response) {
     { $unset: { undoId: "", undoUntil: "" } }, afterUpdate,
   );
   if (!project) return response.status(409).json({ error: "Undo is no longer available. Check your saved projects." });
-  await db.collection("profiles").updateOne(
+  await reconcilePin(db,
     { _id: account._id, pinnedProjectId: null, undoPin: undoId },
     { $set: { pinnedProjectId: project._id }, $unset: { undoPin: "" } },
   );

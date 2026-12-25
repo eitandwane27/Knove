@@ -229,3 +229,19 @@ test("project reads and updates belong to the verified session, even with a know
   assert.equal(fresh.project.status, "not-started");
   assert.deepEqual(fresh.project.completedStepKeys, []);
 });
+
+test("pin failures cannot hide a successful removal or restore", async () => {
+  const { unsaveProject, restoreProject } = require("../controllers/projectController");
+  const projects = {
+    updateOne: async () => ({ modifiedCount: 1 }),
+    findOneAndUpdate: async () => ({ _id: "saved", status: "ongoing" }),
+  };
+  const profiles = { async updateOne() { throw new Error("pin unavailable"); } };
+  const db = { collection: name => name === "projects" ? projects : profiles };
+  const response = { locals: { db, account: { _id: "owner" } }, json: result => result };
+  const params = { id: "saved" };
+  const { undoId } = await unsaveProject({ params, body: { savedAt: new Date().toISOString() } }, response);
+  assert.ok(undoId);
+  const { project } = await restoreProject({ params, body: { undoId } }, response);
+  assert.equal(project.status, "ongoing");
+});

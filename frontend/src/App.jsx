@@ -19,7 +19,7 @@ import SaveProject from "./components/SaveProject.jsx";
 import AccountNav from "./components/AccountNav.jsx";
 import { STEPS, canRequestIdea } from "./quizOptions.js";
 import { pilotEnabled } from "./pilot.js";
-import { answersMatch, historyFor, rememberResult, restoreSession } from "./quizSession.js";
+import { answersMatch, historyFor, projectReceipt, rememberResult, restoreSession } from "./quizSession.js";
 import { HOME, IDEA, PREFERENCES, PROFILE, resolveScreen, skillRoute } from "./routes.js";
 import { requestRecommendation } from "./services/recommendationApi.js";
 import { restoreProject, unsaveProject } from "./services/projectsApi.js";
@@ -210,20 +210,20 @@ export default function App() {
     if (!progress) setLibraryVersion(version => version + 1);
     notifyProjectUnsaved(undoId && (async () => {
       if (clerk.session?.user.id !== owner) throw new Error("Sign in again to restore this project.");
-      await restoreProject(receipt.id, undoId, clerk.session);
+      const { project } = await restoreProject(receipt.id, undoId, clerk.session);
       setSession(current => recommendation && current.recommendation === recommendation && !current.recommendationSaved
-        ? { ...current, recommendationSaved: true, savedBy: owner, receipt }
+        ? { ...current, recommendationSaved: true, savedBy: owner, receipt: projectReceipt(project) }
         : current);
       setLibraryVersion(version => version + 1);
     }));
   }
 
   function markRecommendationSaved(recommendation, savedBy, { project, created }) {
-    const receipt = { id: project._id, savedAt: project.savedAt };
-    const untouched = project.status === "not-started" && !project.completedStepKeys?.length;
+    const receipt = projectReceipt(project);
+    setLibraryVersion(version => version + 1);
     notifyProjectSaved(created ? () => removeSave(receipt, savedBy) : null, created === false);
     setSession(current => current.recommendation === recommendation
-      ? { ...current, recommendationSaved: true, savedBy, receipt: untouched ? receipt : null }
+      ? { ...current, recommendationSaved: true, savedBy, receipt }
       : current);
   }
 
@@ -295,6 +295,13 @@ export default function App() {
       <main id="main" className={isLanding ? "flow-main landing" : "flow-main"} ref={main} tabIndex={-1}>
         {inProfile ? (
           <MyProfile key={user?.id} libraryVersion={libraryVersion} projectId={projectId} finderRoute={finderRoute}
+            onProgress={project => {
+              const receipt = projectReceipt(project);
+              if (session.savedBy !== user.id || session.receipt?.id !== receipt.id ||
+                  session.receipt.savedAt !== receipt.savedAt) return;
+              if (!receipt.quick) dismissToast();
+              setSession(current => current.receipt === session.receipt ? { ...current, receipt } : current);
+            }}
             onRemove={({ _id, savedAt, status, completedStepKeys }) => {
               dismissToast();
               return removeSave({ id: _id, savedAt }, user.id, { status, completedStepKeys });
@@ -314,7 +321,7 @@ export default function App() {
               recommendation={session.recommendation}
               saved={saved}
               onSaved={markRecommendationSaved}
-              onUnsave={saved && session.receipt ? () => undoSave(() => removeSave(session.receipt, user.id)) : undefined}
+              onUnsave={saved && session.receipt?.quick ? () => undoSave(() => removeSave(session.receipt, user.id)) : undefined}
               onStartOver={startOver}
               editHref={`#${PREFERENCES}`}
               incomplete={!canRegenerate}

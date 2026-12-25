@@ -85,6 +85,7 @@ export default function MyProfile(props) {
     dispatch({ ...operation, type: "begin" });
     try {
       const result = await send();
+      if (result?.project && generation.current === operation.generation) props.onProgress(result.project);
       dispatch({ ...operation, type: "success", result });
     } catch (error) {
       dispatch({ ...operation, type: "failure", message: error.message });
