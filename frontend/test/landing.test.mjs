@@ -61,8 +61,11 @@ test("the navbar offers both backgrounds and identifies the selected scene", asy
   const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false } });
   t.after(() => vite.close());
   const { SceneSwitch } = await vite.ssrLoadModule("/src/components/LandingScene.jsx");
+  const exiting = renderToStaticMarkup(createElement(SceneSwitch, { scene: "sky", hidden: true }));
+  assert.match(exiting, /class="scene-switch"[^>]*hidden=""[^>]*inert=""/);
   for (const scene of ["sky", "space"]) {
     const control = renderToStaticMarkup(createElement(SceneSwitch, { scene }));
+    assert.doesNotMatch(control, /<div[^>]* (hidden|inert)=/);
     assert.match(control, /aria-label="Project background".*Sky<\/button>.*Space<\/button>/s);
     assert.match(control, new RegExp(`data-scene="${scene}"`));
     assert.deepEqual([...control.matchAll(/aria-pressed="(true|false)"/g)].map(m => m[1]),

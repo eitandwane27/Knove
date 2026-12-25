@@ -287,7 +287,7 @@ export default function App() {
             <Wordmark ref={logo} />
           </a>
           <nav className="app-nav" aria-label="Main navigation">
-            {isLanding && <SceneSwitch scene={scene} onChange={chooseScene} />}
+            <SceneSwitch scene={scene} onChange={chooseScene} hidden={!isLanding} />
             <AccountNav current={inProfile ? (projectId ? "location" : "page") : undefined} />
           </nav>
         </div>

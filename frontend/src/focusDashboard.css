@@ -274,7 +274,6 @@
     animation: projects-ready 280ms ease-out;
   }
   :root:not([data-motion="off"]) {
-    & .nav-account svg { transition: transform 160ms ease-out; }
     & :is(.account-panel, .focus-menu) {
       opacity: 0;
       transform: scale(.97);

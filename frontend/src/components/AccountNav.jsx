@@ -82,14 +82,17 @@ export default function AccountNav({ current }) {
     user.externalAccounts?.filter(account => account.provider === "google")
       .map(account => validPhoto(account.imageUrl)).find(Boolean);
   const avatar = <Avatar key={photo} photo={photo} name={name} />;
-  if (current === "page") return <AccountMenu key={user.id} name={name}>{avatar}</AccountMenu>;
   return (
-    <FlowButton asChild>
-      <a className="nav-member" href={`#${PROFILE}`}
-        aria-current={current} aria-label={`My profile, ${name}`}>
-        {avatar}
-        <span className="avatar-hint" aria-hidden="true">My profile</span>
-      </a>
-    </FlowButton>
+    <div className="nav-identity" key={user.id}>
+      {current === "page" ? <AccountMenu name={name}>{avatar}</AccountMenu> : (
+        <FlowButton asChild>
+          <a className="nav-member" href={`#${PROFILE}`}
+            aria-current={current} aria-label={`My profile, ${name}`}>
+            {avatar}
+            <span className="avatar-hint" aria-hidden="true">My profile</span>
+          </a>
+        </FlowButton>
+      )}
+    </div>
   );
 }

@@ -27,9 +27,10 @@ export function useProjectScene() {
   return [scene, chooseScene];
 }
 
-export function SceneSwitch({ scene, onChange }) {
+export function SceneSwitch({ scene, onChange, hidden = false }) {
   return (
-    <div className="scene-switch" role="group" aria-label="Project background" data-scene={scene}>
+      <div className="scene-switch" role="group" aria-label="Project background" data-scene={scene}
+        hidden={hidden} inert={hidden}>
       <button type="button" aria-pressed={scene === "sky"} onClick={() => onChange("sky")}>
         <svg viewBox="0 0 32 32" aria-hidden="true">
           <path d="M20 2v3m10 7h-3M10 12H7m6-7 2 2m12-2-2 2" fill="none" stroke="#ff9823" strokeWidth="2.6" strokeLinecap="round" />

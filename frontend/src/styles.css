@@ -211,6 +211,11 @@ button:disabled { cursor: default; }
 }
 
 .nav-placeholder { width: 6rem; }
+.nav-identity { display: flex; align-items: center; width: 40px; }
+/* Keep the avatar at the same inset while the account caret gains space. */
+.nav-identity:has(.nav-account) { width: 72px; }
+.nav-identity .nav-account { flex: 1; min-width: 0; margin-left: -2px; overflow: clip; }
+.nav-account > * { flex: none; }
 .nav-account, .account-panel button {
   display: flex;
   align-items: center;
@@ -285,6 +290,11 @@ button:disabled { cursor: default; }
 .nav-member:focus-visible .avatar-hint { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion="off"]) {
+    .nav-identity { transition: width 230ms cubic-bezier(.22,.8,.3,1); }
+    .nav-account svg {
+      transition: transform 160ms ease-out, opacity 140ms ease-out 65ms;
+      @starting-style { opacity: 0; }
+    }
     .nav-member { transition: background-color .4s ease-in-out; }
     .avatar-hint { transition: opacity .35s ease-in-out; }
     .nav-member:hover .avatar-hint { transition-delay: .12s; }
