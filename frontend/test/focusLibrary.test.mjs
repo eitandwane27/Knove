@@ -7,6 +7,17 @@ const b = { _id: "b", brief: { title: "Alpha" }, status: "ongoing" };
 const c = { ...b, _id: "c" };
 const library = { projects: Object.freeze([a, b, c]), pinnedProjectId: "a" };
 
+test("unsaving waits for success, removes the pin and updates counts", () => {
+  const state = { ...initialLibrary(), library };
+  const action = { account: null, generation: 0, id: 1, lock: "a", unsave: true };
+  const pending = libraryReducer(state, { ...action, type: "begin" });
+  assert.equal(libraryReducer(pending, { ...action, type: "failure" }).library, library);
+  const result = libraryReducer(pending, { ...action, type: "success" });
+  assert.equal(result.library.pinnedProjectId, null);
+  assert.equal(selectLibrary(result.library).counts.all, 2);
+  assert.deepEqual(result.library.projects, [b, c]);
+});
+
 test("counts include the pin before status filtering and ties retain saved order", () => {
   assert.equal(selectLibrary(library).featured, a);
   const result = selectLibrary(library, { status: "ongoing" });

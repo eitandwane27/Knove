@@ -22,7 +22,8 @@ test("migrate old tabs without sending previous briefs or losing the save state"
     assert.deepEqual(s.recommendation, recommendation);
     assert.deepEqual(s.recommendationProfile, old);
     assert.equal(s.recommendationSaved, !!level);
-    assert.equal(s.profile.interest, "");
+    assert.equal(s.profile.interest, "sports");
+    assert.equal(reload({ profile: { ...old, interest: "retired-interest" } }).profile.interest, "");
     assert.equal(s.profile.framework, "vue");
     assert.equal(s.profile.timeBudget, "weekend");
     assert.deepEqual(historyFor(s), empty);
@@ -58,7 +59,7 @@ test("12 distinct original slots survive a full pilot history and reload until r
     }
   }
   for (let i = 0; i < 233; i++) s = rememberResult(s, result("budget", "guided", "Budget"), []);
-  assert.equal(s.seen.length, 232);
+  assert.equal(s.seen.length, 13); // repeated deliveries share an identity
   assert.equal(reload(s).usedFormats.length, 12);
   assert.deepEqual(historyFor(restoreSession(null, true)), empty);
 });
@@ -67,7 +68,7 @@ test("every curated identity survives a reload across both interests and all row
   const { readFile } = await import("node:fs/promises");
   let session = reload({ profile });
   for (const file of ["approvedBeginner", "beginnerExpansion"]) {
-    const catalog = JSON.parse(await readFile(new URL("../../backend/models/" + file + ".json", import.meta.url)));
+    const catalog = JSON.parse(await readFile(new URL("../../backend/test-support/" + file + ".json", import.meta.url)));
     for (const { interest, row, id, title } of catalog) {
       session = rememberResult(session, result("beginner-" + interest + "-" + id, row, title), []);
     }
@@ -99,6 +100,7 @@ test("reviewed, personalized and original results survive reload with delivered 
     ["creative-fitness-click", "wall-finder", "original"],
   ]) {
     const recommendation = { ...result(conceptId, directionId, conceptId), deliveredMode };
+    session.profile.interest = conceptId.includes("personal-finance") ? "personal-finance" : "fitness";
     session = reload(rememberResult(session, recommendation, []));
     assert.deepEqual(session.recommendation, recommendation);
     assert.deepEqual(historyFor(session).seen[0], { conceptId, directionId });

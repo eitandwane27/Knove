@@ -35,14 +35,15 @@ for (const mode of ["development", "production", "legacy"]) test(mode + " quiz a
   const prefs = render(Quiz, { profile: { ...profile, interest: "" }, ideaHref: "#/quiz/idea",
     previousIdea: true, remindToSave: mode !== "legacy" });
   const interests = prefs.match(/<input[^>]*name="interest"[^>]*>/g);
-  assert.deepEqual(interests.map(input => input.includes("disabled")), [false, false, true]);
-  assert.match(interests[2], /value="music"/);
+  assert.equal(interests.length, mode === "legacy" ? 3 : Object.keys(PILOT_INTERESTS).length);
+  assert.equal(interests.find(i => i.includes('value="music"')).includes("disabled"), mode === "legacy");
+  if (mode !== "legacy") assert.ok(interests.every(i => !i.includes("disabled")));
   assert.match(prefs, /type="submit"[^>]* disabled/);
   const complete = render(Quiz, { profile: { ...profile, timeBudget: "weekend" } });
   assert.doesNotMatch(complete, /type="submit"[^>]* disabled/);
   const large = render(Quiz, { profile, interests: { ...PILOT_INTERESTS, art:"Art", cars:"Cars", gaming:"Gaming", music:"Music", coding:"Coding" } });
-  assert.match(large, /Search interests.*All categories.*Creative.*Fitness/);
-  assert.equal(large.match(/name="interest"/g).length, 7);
+  assert.match(large, /Search interests.*interest-tiles.*Fitness/);
+  assert.ok(large.match(/name="interest"/g).length >= 7);
   if (mode === "legacy") {
     assert.match(level, /Step 1 of 5/);
     for (const skillIndex of [1, 2, 3])
@@ -57,7 +58,10 @@ for (const mode of ["development", "production", "legacy"]) test(mode + " quiz a
     assert.doesNotMatch(level + prefs, /Unavailable in this pilot|Save your previous idea/);
     return;
   }
-  assert.deepEqual(Object.keys(PILOT_INTERESTS), ["fitness", "personal-finance"]);
+  assert.equal(PILOT_INTERESTS.music, "Music");
+  assert.equal(PILOT_INTERESTS.education, "Education");
+  assert.match(prefs, /value="education"/);
+  assert.match(prefs, /\/assets\/interests\/books\.webp/);
   const inputs = level.match(/<input[^>]+>/g);
   assert.equal(inputs.length, 3);
   assert.deepEqual(inputs.map(i => i.includes("disabled")), [false, true, true]);
@@ -74,7 +78,11 @@ for (const mode of ["development", "production", "legacy"]) test(mode + " quiz a
   assert.doesNotMatch(prefs, /How much time|name="timeBudget"|name="framework"/);
   assert.match(complete, /See my project idea/);
   assert.match(prefs, /Fitness.*Personal Finance/);
-  assert.doesNotMatch(prefs, /Basketball|Gaming|<select/);
+  assert.equal(PILOT_INTERESTS.career, "Career");
+  assert.match(prefs, /value="career"/);
+  assert.equal(prefs.includes('aria-label="Search interests"'), interests.length > 12);
+  assert.match(prefs, /class="interest-tiles"/);
+  assert.doesNotMatch(prefs + large, /Filter by category|All categories/);
   assert.match(prefs, /HTML and CSS project.*previous idea<\/a>.*Save it first.*Get a new idea/);
   assert.doesNotMatch(prefs, /View previous idea/);
   assert.doesNotMatch(complete, /Save it first/);
@@ -97,7 +105,8 @@ for (const mode of ["development", "production", "legacy"]) test(mode + " quiz a
   assert.match(gym, /brief\/action\.png.*brief\/start\.png/);
   assert.doesNotMatch(gym, /One weekend|assets\/interests/);
   assert.match(gym, /Save your previous idea.*Find another idea.*Try again/);
-  assert.match(render(Brief, { recommendation, profile: {interest:"sports"} }), /Basketball/);
+  assert.ok(render(Brief, { recommendation, profile: {interest:"sports"} }).includes(PILOT_INTERESTS.sports));
+  assert.match(render(Brief, { recommendation, profile: {interest:"career"} }), /Career/);
   const saved = render(Brief, { recommendation: { brief: { title: "Counter", firstVersion: "React — Count reps." } }, saved: true });
   assert.match(saved, /Saved project.*Counter.*Count reps\./);
   assert.doesNotMatch(saved, /interests\/|How it works/);
@@ -107,15 +116,31 @@ for (const mode of ["development", "production", "legacy"]) test(mode + " quiz a
     const tools = index < 2 ? "HTML and CSS" : "React";
     for (const deliveredMode of ["curated", "personalized", ...(index ? ["original"] : [])]) {
       const original = deliveredMode === "original";
+      const example = ["Night Ferry", "Trail map", "Bowed → Bow / Plucked → Finger", "4 laps × 400 m = 1,600 m"][index];
       const html = render(Brief, { saved: original, recommendation: {
         deliveredMode, conceptId: original ? "creative-personal-finance-" + row : "beginner-fitness-" + row + "-01",
         directionId: original ? "my-project" : row,
-        brief: { title: "My project", firstVersion: tools + " — Sample" },
+        brief: { title: "My project", firstVersion: tools + " — " + example,
+          firstTask: ["In index.html, add <h1>Night Ferry</h1>.", "Add a trail name.", "Add two buttons.", "Add fields for laps and meters."][index],
+          demoTarget: "Check the project result.", portfolioProof: "Keep the label visible." },
       } });
       assert.ok(html.includes('<details class="brief-level"><summary><span>Level ' + (index + 1)));
-      assert.ok(html.includes(focus) && html.indexOf(focus) < html.indexOf("What to show"));
+      assert.ok(html.includes(focus) && html.indexOf(focus) < html.indexOf("brief-sheet"));
       assert.ok(html.includes(index < 2 ? "HTML and CSS only" : "JavaScript"));
-      if (index >= 2) assert.match(html, /Use React for this project/);
+      assert.equal(html.includes("How do I make my first page?"), index === 0);
+      if (index < 2) {
+        assert.match(html, /What to show.*Start here.*You’re done when.*Design tip/);
+        assert.doesNotMatch(html, /How to test it/);
+      } else {
+        assert.match(html, /Use React for this project/);
+        assert.doesNotMatch(html, /What to show|Start here|You’re done when|index\.html/);
+        assert.match(html, /How to test it.*Check the project result\..*brief-extras.*Design tip.*Keep the label visible/);
+        if (row === "click") {
+          assert.match(html, /Choices and results.*Bowed → Bow<\/p><p>Plucked → Finger.*Connect the buttons.*Add two buttons\..*click handler.*same button twice/);
+        } else {
+          assert.match(html, /Example run.*4 laps × 400 m = 1,600 m.*Update the result.*Add fields for laps and meters\..*next value.*predict/i);
+        }
+      }
     }
   }
   const brief = { title: "Daily Allowance Calculator", realLifeExample: "Show how much to spend until payday.",

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { unstable_dev } from "wrangler";
+import interests from "../frontend/src/beginner.generated.js";
 import fixtures from "../backend/test-support/beginner.js";
 
 const worker = await unstable_dev("backend/worker.mjs", {
@@ -36,8 +37,8 @@ try {
   assert.equal((await post("auth/login", {})).status, 404);
   assert.equal((await post("auth/signup", {})).status, 404);
   assert.equal((await post("projects", {})).status, 401);
-  assert.equal((await post("recommend", fixtures.fixture("gaming", "guided"))).status, 400);
-  for (const interest of ["fitness", "personal-finance"]) {
+  assert.equal((await post("recommend", fixtures.fixture("unknown-interest", "guided"))).status, 400);
+  for (const { interest } of interests) {
     for (const row of ["guided", "page", "click", "update"]) {
       const response = await post("recommend", fixtures.fixture(interest, row));
       assert.equal(response.status, 200);

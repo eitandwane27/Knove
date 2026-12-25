@@ -12,7 +12,7 @@ import ProjectOrbit from "./ProjectOrbit.jsx";
 import LandingScene from "./LandingScene.jsx";
 import "../landing.css";
 
-export default function LandingHero({ phase = "skip", landingScroll, opening = 0 }) {
+export default function LandingHero({ scene, phase = "skip", landingScroll, opening = 0 }) {
   const projects = useRef(null);
   const [hero, animate] = useAnimate();
   const allowed = useMotionAllowed();
@@ -53,7 +53,7 @@ export default function LandingHero({ phase = "skip", landingScroll, opening = 0
 
   return (
     <>
-      {ready && <LandingScene hero={hero} motionAllowed={allowed} />}
+      {ready && <LandingScene scene={scene} hero={hero} motionAllowed={allowed} />}
       <section ref={hero} className="landing-copy" data-intro={phase} aria-labelledby="home-heading">
         {ready && <HeroArt animate={phase === "done"} />}
         <div className="hero-content" data-ready={ready}>

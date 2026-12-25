@@ -12,7 +12,22 @@ function initialScene() {
   }
 }
 
-function SceneSwitch({ scene, onChange }) {
+export function useProjectScene() {
+  const [scene, setScene] = useState(initialScene);
+
+  function chooseScene(value) {
+    setScene(value);
+    try {
+      window.localStorage.setItem(preference, value);
+    } catch {
+      // Browsers can restrict storage while still allowing an in-page selection.
+    }
+  }
+
+  return [scene, chooseScene];
+}
+
+export function SceneSwitch({ scene, onChange }) {
   return (
     <div className="scene-switch" role="group" aria-label="Project background" data-scene={scene}>
       <button type="button" aria-pressed={scene === "sky"} onClick={() => onChange("sky")}>
@@ -89,29 +104,16 @@ function Scenery({ space }) {
   );
 }
 
-export default function LandingScene({ hero, motionAllowed }) {
-  const [scene, setScene] = useState(initialScene);
+export default function LandingScene({ hero, motionAllowed, scene = "sky" }) {
   const { scrollYProgress } = useScroll({ target: hero, offset: ["start start", "end start"] });
   const opacity = useTransform(scrollYProgress, [0, 0.95], [0, 1]);
   const scenery = <Scenery key={scene} space={scene === "space"} />;
 
-  function chooseScene(value) {
-    setScene(value);
-    try {
-      window.localStorage.setItem(preference, value);
-    } catch {
-      // Browsers can restrict storage while still allowing an in-page selection.
-    }
-  }
-
   return (
-    <>
-      <motion.div className="scene-reveal" aria-hidden="true" data-scene={scene} style={{ opacity }}>
-        <div className="scene-layers">
-          {motionAllowed ? <AnimatePresence initial={false}>{scenery}</AnimatePresence> : scenery}
-        </div>
-      </motion.div>
-      <SceneSwitch scene={scene} onChange={chooseScene} />
-    </>
+    <motion.div className="scene-reveal" aria-hidden="true" data-scene={scene} style={{ opacity }}>
+      <div className="scene-layers">
+        {motionAllowed ? <AnimatePresence initial={false}>{scenery}</AnimatePresence> : scenery}
+      </div>
+    </motion.div>
   );
 }

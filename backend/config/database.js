@@ -10,6 +10,7 @@ async function connect(uri) {
     const db = client.db("knove");
     if (indexesReady) return db;
     await db.collection("projects").createIndex({ ownerId: 1, savedAt: -1 });
+    await db.collection("projects").createIndex({ undoUntil: 1 }, { expireAfterSeconds: 0 });
     indexesReady = true;
     return db;
   } catch (error) {

@@ -3,14 +3,12 @@ import { useAccount } from "../Account.jsx";
 import { PROFILE } from "../routes.js";
 import { saveProject } from "../services/projectsApi.js";
 import { consumeSaveIntent } from "../services/authFlow.js";
-import AuthDialog from "./AuthDialog.jsx";
 import { FlowButton, FlowLabel, FlowNotice } from "./FlowMotion.jsx";
 
 export default function SaveProject({
-  recommendation, saved, onSaved, onStartOver, editHref, onAnother, generating, generationError, incomplete, noMatches, remindToSave,
+  recommendation, saved, onSaved, onUnsave, onStartOver, editHref, onAnother, generating, generationError, incomplete, noMatches, remindToSave,
 }) {
-  const { clerk, ready, pendingSave } = useAccount();
-  const [showAuth, setShowAuth] = useState(false);
+  const { clerk, ready, pendingSave, user, openAuth, removing } = useAccount();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -26,19 +24,19 @@ export default function SaveProject({
     url.searchParams.delete("resumeSave");
     window.history.replaceState(window.history.state, "", url);
     if (clerk?.session && !saved && consumeSaveIntent()) save();
-  }, [ready, clerk, saved, pendingSave]);
+  }, [ready, clerk, saved, pendingSave, user?.id]);
 
   async function save() {
     if (saving || !ready) return;
-    if (!clerk?.session) return setShowAuth(true);
+    if (!clerk?.session) return openAuth("email", true);
     setSaving(true);
     setError("");
     try {
       const session = clerk.session;
-      await saveProject(recommendation, session);
-      onSaved(recommendation, session.user.id);
+      const result = await saveProject(recommendation, session);
+      onSaved(recommendation, session.user.id, result);
     } catch (err) {
-      if (err.status === 401 && !clerk.session) setShowAuth(true);
+      if (err.status === 401 && !clerk.session) openAuth("email", true);
       else setError(err.message);
     } finally {
       setSaving(false);
@@ -66,15 +64,16 @@ export default function SaveProject({
           </FlowButton>
         )}
       </div>
-      {saved && <FlowNotice role="status">Project saved.</FlowNotice>}
       {generating && <p className="visually-hidden" role="status">Finding another idea…</p>}
       {(error || generationError) && <FlowNotice role="alert">{error || generationError}</FlowNotice>}
       <div className="brief-links">
+        {saved && onUnsave && <FlowButton type="button" disabled={removing} onClick={onUnsave}>
+          {removing ? "Unsaving…" : "Unsave"}
+        </FlowButton>}
         <a href={editHref}>{incomplete ? "Continue assessment" : "Edit preferences"}</a>
         {noMatches && !saved && <a href={"#" + PROFILE}>View saved projects</a>}
         <FlowButton type="button" disabled={saving || generating} onClick={onStartOver}>Start over</FlowButton>
       </div>
-      {showAuth && <AuthDialog savingIdea onDismiss={() => setShowAuth(false)} />}
     </>
   );
 }

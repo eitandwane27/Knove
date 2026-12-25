@@ -7,7 +7,7 @@ Knove helps students and recent graduates find a web development project for the
 ## Find a project that fits
 
 - **Take a short skills quiz.** Choose Beginner, then answer three questions tailored to your level. Each question includes an example so you can decide what you’ve done on your own, tried with help, or have yet to try.
-- **Pick a topic and a timeline.** Choose Fitness or Personal Finance and set aside one weekend, a few weeks, or a month or more.
+- **Pick a topic and a timeline.** Choose an available interest such as Fitness, Personal Finance, Music or Education and set aside one weekend, a few weeks, or a month or more.
 - **Explore another idea.** Keep your answers and ask for a different project, or change your preferences to explore a new direction.
 
 ## Know what to build first
@@ -19,6 +19,16 @@ Expand the brief to see how to test your work, which skills you’ll practice, a
 ## Keep track of your projects
 
 You can take the quiz and explore ideas without an account. Sign in to save a project, reopen its full brief from your profile, and update its status as you build.
+
+Beginner recommendations always come from the reviewed library. The API randomly selects an unseen project that matches the skill tier, interest and time budget. Beginner requests never call DeepSeek, even when a key is configured.
+
+## Add a Beginner interest
+
+Copy the approved review export into `backend/models/beginner/` as a single file such as `cooking.json`. Keep drafts in `docs/research/beginner/`. The next normal build or restart of the npm development servers registers the category in the quiz and API. No import edits are needed.
+
+Use the full review JSON array with 100 Keep decisions, public source URLs and one interest slug. The four groups of 25 use stable review numbers 001–025 for Guided, 026–050 for Page, 051–075 for Click and 076–100 for Update. Preserve IDs when reordering. Give replacements fresh numbers starting at 101.
+
+For custom labels, artwork, AI guidance, excluded terms or themes, use [Music](backend/models/beginner/music.json) as the example of the expanded format. Use one file per interest. The browser receives only category metadata.
 
 ## Configure Clerk on dev
 

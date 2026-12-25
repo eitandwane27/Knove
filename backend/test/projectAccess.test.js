@@ -20,29 +20,51 @@ test("project reads and updates belong to the verified session, even with a know
   const belongs = query => query.ownerId === issuer + "/user_A";
   const projects = [project];
   const collection = {
-    findOne: query => belongs(query) && projects.find(p => p._id === query._id),
-    find: query => ({ sort: () => ({ toArray: () => belongs(query) ? projects : [] }) }),
+    findOne: query => belongs(query) && projects.find(p => {
+      if (p._id !== query._id) return false;
+      if (query.undoUntil?.$gt) return p.undoId === query.undoId && p.undoUntil > query.undoUntil.$gt;
+      if (query.undoId) return p.undoId === query.undoId;
+      return query.undoUntil !== null || !p.undoUntil;
+    }),
+    find: query => ({ sort: () => ({ toArray: () => belongs(query) ? projects.filter(p => !p.undoUntil || query.undoUntil !== null) : [] }) }),
+    updateOne(query, update) {
+      const item = this.findOne(query);
+      const steps = item?.completedStepKeys ?? [];
+      const match = query.completedStepKeys
+        ? steps.length === query.completedStepKeys.$size && query.completedStepKeys.$all.every(key => steps.includes(key))
+        : query["completedStepKeys.0"]?.$exists === false && !steps.length;
+      if (!item || +item.savedAt !== +query.savedAt || !(query.status.$in ?? [query.status]).includes(item.status) || !match) {
+        return { modifiedCount: 0 };
+      }
+      Object.assign(item, update.$set);
+      return { modifiedCount: 1 };
+    },
     findOneAndUpdate(query, update, options) {
       assert.deepEqual(options.projection, { ownerId: 0 });
       assert.equal(options.returnDocument, "after");
       let item = this.findOne(query);
+      const created = !item && options.upsert;
       if (!item && options.upsert && belongs(query)) {
         const { ownerId, ...fields } = update.$setOnInsert;
         projects.push(item = { _id: query._id, ...fields });
       }
       if (!item) return null;
       Object.assign(item, update.$set);
+      delete item.ownerId;
+      for (const key of Object.keys(update.$unset ?? {})) delete item[key];
       if (update.$addToSet) item.completedStepKeys = [...new Set([...(item.completedStepKeys ?? []), update.$addToSet.completedStepKeys])];
       if (update.$pull) item.completedStepKeys = item.completedStepKeys?.filter(k => k !== update.$pull.completedStepKeys);
-      return item;
+      return options.includeResultMetadata ? { value: item, lastErrorObject: created ? { upserted: item._id } : {} } : item;
     },
   };
   const names = new Map();
   const profiles = {
     findOne: ({ _id }) => names.get(_id),
-    updateOne: ({ _id }, update, options) => {
-      assert.ok(options.upsert);
+    updateOne: ({ _id, pinnedProjectId, undoPin }, update, options) => {
+      if (!options?.upsert && names.get(_id)?.pinnedProjectId !== pinnedProjectId) return;
+      if (undoPin && names.get(_id)?.undoPin !== undoPin) return;
       names.set(_id, { ...names.get(_id), ...update.$set });
+      for (const key of Object.keys(update.$unset ?? {})) delete names.get(_id)[key];
     },
   };
   let connections = 0;
@@ -125,13 +147,32 @@ test("project reads and updates belong to the verified session, even with a know
     assert.equal(item.interest, undefined);
   }
   const { conceptId, directionId, interest } = require("../models/beginnerCatalog").approved[0];
-  const save = async () => (await (await send("projects", "POST", {
+  const saveResult = async () => (await send("projects", "POST", {
     brief, source: "deepseek", deliveredMode: "personalized", conceptId, directionId,
-  })).json()).project;
-  const saved = await save();
+  })).json();
+  const save = async () => (await saveResult()).project;
+  const { project: saved, created } = await saveResult();
+  assert.equal(created, true);
+  assert.equal((await saveResult()).created, false);
   assert.equal(saved.interest, interest);
   assert.deepEqual(saved.brief, brief);
   const path = "projects/" + saved._id;
+  const remove = (user, savedAt = saved.savedAt) => send(path, "DELETE", { savedAt }, user);
+  assert.equal((await remove("invalid")).status, 401);
+  assert.equal((await remove("user_B")).status, 200);
+  assert.equal((await library()).projects.length, 2);
+  assert.equal((await remove("user_A", "bad")).status, 400);
+  assert.equal((await remove("user_A", "2001-01-01")).status, 409);
+  await pin(saved._id);
+  const restore = (undoId, user) => send(path + "/restore", "POST", { undoId }, user);
+  const firstRemoval = await (await remove()).json();
+  assert.ok(firstRemoval.undoId);
+  assert.equal((await library()).projects.length, 1);
+  assert.equal(names.get(issuer + "/user_A").pinnedProjectId, null);
+  const again = await saveResult();
+  assert.ok(again.created);
+  assert.equal((await restore(firstRemoval.undoId)).status, 409);
+  assert.equal((await remove()).status, 409);
   const step = (key, completed, user) => send(path + "/checklist", "PATCH", { key, completed }, user);
   for (const args of [["firstVersion", true], ["brief.title", false], [0, true], ["firstTask", 1]]) {
     assert.equal((await step(...args)).status, 400);
@@ -142,6 +183,7 @@ test("project reads and updates belong to the verified session, even with a know
   await Promise.all([step("firstTask", true), step("demoTarget", true)]);
   const checked = (await (await step("firstTask", true)).json()).project;
   assert.deepEqual(checked.completedStepKeys, ["firstTask", "demoTarget"]);
+  assert.equal((await remove("user_A", again.project.savedAt)).status, 409);
   assert.equal(checked.status, "not-started");
   const changed = (await (await send(path, "PATCH", { status: "done" })).json()).project;
   assert.deepEqual(changed.completedStepKeys, checked.completedStepKeys);
@@ -158,4 +200,32 @@ test("project reads and updates belong to the verified session, even with a know
     assert.deepEqual(content, brief);
     assert.ok(!JSON.stringify(rest).includes(brief.firstTask));
   }
+  const confirmed = completedStepKeys => send(path, "DELETE", {
+    savedAt: again.project.savedAt, progress: { status: "done", completedStepKeys },
+  });
+  assert.equal((await confirmed([{}])).status, 400);
+  assert.equal((await confirmed(["firstTask"])).status, 409);
+  await pin(saved._id);
+  const { undoId } = await (await confirmed(["demoTarget"])).json();
+  assert.equal((await library()).projects.length, 1);
+  assert.equal((await pin(saved._id)).status, 404);
+  assert.equal((await step("firstTask", true)).status, 404);
+  assert.equal((await restore(undoId, "user_B")).status, 409);
+  assert.equal((await restore("wrong")).status, 409);
+  const restored = (await (await restore(undoId)).json()).project;
+  assert.equal(restored.status, "done");
+  assert.equal(restored.savedAt, again.project.savedAt);
+  assert.deepEqual(restored.completedStepKeys, ["demoTarget"]);
+  assert.equal((await library()).pinnedProjectId, saved._id);
+  assert.equal((await restore(undoId)).status, 409);
+  const second = await (await confirmed(["demoTarget"])).json();
+  await pin("known");
+  assert.equal((await restore(second.undoId)).status, 200);
+  assert.equal((await library()).pinnedProjectId, "known");
+  const last = await (await confirmed(["demoTarget"])).json();
+  projects[1].undoUntil = new Date(0);
+  assert.equal((await restore(last.undoId)).status, 409);
+  const fresh = await saveResult();
+  assert.equal(fresh.project.status, "not-started");
+  assert.deepEqual(fresh.project.completedStepKeys, []);
 });

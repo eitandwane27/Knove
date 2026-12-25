@@ -4,11 +4,11 @@ const { createRecommendation } = require("../controllers/recommendationControlle
 const { PILOT_TOPICS } = require("../models/recommendationProfile");
 const router = express.Router();
 
-// Allow 200 curated identities, original ideas and recent brief excerpts.
+// Allow one interest’s curated identities, original ideas and recent brief excerpts.
 router.post("/recommend", express.json({ limit: "32kb" }), (request, response) => {
   const { level, interest } = request.body ?? {};
   if (level !== "beginner" || typeof interest !== "string" || !Object.hasOwn(PILOT_TOPICS, interest)) {
-    return response.status(400).json({ error: "Choose Beginner and either Fitness or Personal Finance." });
+    return response.status(400).json({ error: "Choose Beginner and an available interest." });
   }
   return createRecommendation(request, response);
 });

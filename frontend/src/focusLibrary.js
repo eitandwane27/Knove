@@ -56,7 +56,10 @@ export function libraryReducer(state, action) {
   }
   if (type !== "success") return state;
   const library = { ...state.library };
-  if (lock === "pin") library.pinnedProjectId = result.pinnedProjectId;
+  if (operation.unsave) {
+    library.projects = library.projects.filter(project => project._id !== lock);
+    if (library.pinnedProjectId === lock) library.pinnedProjectId = null;
+  } else if (lock === "pin") library.pinnedProjectId = result.pinnedProjectId;
   else library.projects = library.projects.map(p => p._id === lock ? result.project : p);
   return { ...state, pending, library };
 }

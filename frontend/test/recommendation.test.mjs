@@ -5,6 +5,19 @@ import assert from "node:assert/strict";
 import { requestRecommendation, rememberDirection } from "../src/services/recommendationApi.js";
 import { saveProject } from "../src/services/projectsApi.js";
 
+test("signed-in recommendations require a session token and guests omit it", async t => {
+  const headers = [];
+  t.mock.method(globalThis, "fetch", async (_, request) => {
+    headers.push(request.headers.Authorization);
+    return Response.json({ brief: {} });
+  });
+  const request = session => requestRecommendation({}, undefined, [], [], [], session);
+  await request({ getToken: async () => "active" });
+  await request();
+  await assert.rejects(request({ getToken: async () => null }), /sign-in/);
+  assert.deepEqual(headers, ["Bearer active", undefined]);
+});
+
 test("a saved framework applies only outside the beginner quiz", async t => {
   const frameworks = [];
   t.mock.method(globalThis, "fetch", async (_, request) => {

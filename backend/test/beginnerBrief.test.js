@@ -164,7 +164,7 @@ async function request(body) {
   return res;
 }
 
-test("controller gates the pilot and returns a reviewed fallback even without a key or on timeout", async t => {
+test("controller gates the pilot and uses reviewed entries with or without a provider key", async t => {
   const { approved } = require("../models/beginnerCatalog");
   const calls = mockAttempts(t, ["wrong-id", "wrong-id"]);
   t.mock.method(Math, "random", () => 0.7);
@@ -177,15 +177,12 @@ test("controller gates the pilot and returns a reviewed fallback even without a 
   assert.equal((await request(p)).data.source, "curated");
   assert.equal(calls.length, 0);
   process.env.DEEPSEEK_API_KEY = "test";
-  t.mock.method(AbortSignal, "timeout", ms => {
-    assert.equal(ms, 25000);
-    return AbortSignal.abort(new DOMException("timeout", "TimeoutError"));
-  });
   for (const [framework, prefix] of Object.entries({ ...FRAMEWORKS, none: "JavaScript" })) {
     const { code, data } = await request({ ...p, framework });
     assert.equal(code, 200);
     assert.ok(data.brief.firstVersion.startsWith(prefix + " — "));
-    assert.equal(data.selectedMode, "personalized");
+    assert.equal(calls.length, 0);
+    assert.equal(data.selectedMode, "curated");
     assert.equal(data.deliveredMode, "curated");
   }
 });

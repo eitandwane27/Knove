@@ -20,7 +20,18 @@ test("Focus renders each project once, using trusted art and confirmed progress"
   const html = show({ pending: { "a/b": { key: "firstVersion" } } });
   assert.equal(html.match(/href="#\/profile\/projects\/a%2Fb"/g)?.length, 1);
   assert.match(html, /Other projects/);
-  assert.match(html, /1 of 1/);
+  assert.match(html, /aria-label="Actions for Lantern"/);
+  assert.match(html, /popover="auto"/);
+  assert.match(html, /aria-label="Unpin Lantern"/);
+  assert.match(html, /focus-progress-fill/);
+  const runColor = markup => markup.match(/id="project-two"[^>]*>.*?data-tone="(\d+)"/s)?.[1];
+  assert.ok(runColor(html));
+  assert.equal(runColor(html), runColor(show({ library: { projects: library.projects } })));
+  assert.match(html, /aria-label="Unsave Lantern" disabled/);
+  assert.match(html, /aria-label="Unsave Run"/);
+  assert.match(show({ errors: { two: { unsave: true, message: "Could not remove" } } }), /role="alert">Could not remove/);
+  assert.match(show({}), /1 of 1/);
+  assert.match(html, /role="status">Saving…/);
   assert.match(html, /checkbox[^>]*disabled[^>]*checked/);
   assert.match(html, /Saving/);
   assert.match(html, /Add &lt;h1&gt;Title/);
@@ -49,6 +60,7 @@ test("saved routes share the library including unpinned briefs and recovery stat
     h(ProfileView, { library: { ...library, pinnedProjectId: null }, pending: {}, errors: {}, finderRoute: "/quiz", ...props })));
   assert.match(show(), /Search projects.*Pin Lantern/s);
   assert.match(show({ projectId: project._id }), /Project checklist.*1 of 1.*Back to saved projects/s);
+  assert.match(show({ projectId: project._id }), /focus-progress-fill/);
   const legacy = { ...project, brief: { title: "Old", firstVersion: "React: Legacy goal" } };
   assert.equal(show({ library: { projects: [legacy] }, projectId: legacy._id }).match(/Legacy goal/g)?.length, 1);
   assert.match(show({ projectId: "missing" }), /isn’t in your saved projects/);

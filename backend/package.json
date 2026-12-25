@@ -2,9 +2,11 @@
   "name": "knove-server",
   "private": true,
   "scripts": {
-    "dev": "nodemon server.js",
+    "dev": "nodemon --ignore models/beginner.generated.json --exec \"node ../scripts/build-beginner.cjs && node\" server.js",
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "prestart": "node ../scripts/build-beginner.cjs",
+    "pretest": "node ../scripts/build-beginner.cjs"
   },
   "dependencies": {
     "express": "^5.3.0",

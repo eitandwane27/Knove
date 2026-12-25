@@ -34,7 +34,8 @@ const FORMAT_SLOTS = {
   visual: ["spotlight", "contrast", "story"],
   interactive: ["prediction", "experiment", "challenge"],
 };
-const PILOT_TOPICS = { fitness: "Fitness", "personal-finance": "Personal Finance" };
+const categories = require("./beginner.generated.json");
+const PILOT_TOPICS = Object.fromEntries(Object.values(categories).map(({ meta }) => [meta.interest, meta.label]));
 const PILOT_SLOTS = {
   visual: ["visual-1", "visual-2", "visual-3"],
   interactive: ["interactive-1", "interactive-2", "interactive-3"],
@@ -87,7 +88,7 @@ function validateProfile(input) {
   if (framework !== undefined && (typeof framework !== "string" || (framework !== "none" && !Object.hasOwn(FRAMEWORKS, framework)))) {
     return { error: "Choose the framework you’ve used or select None yet." };
   }
-  const pilot = typeof interest === "string" && Object.hasOwn(PILOT_TOPICS, interest);
+  const pilot = (level === "beginner" || !Object.hasOwn(INTEREST_TOPICS, interest)) && typeof interest === "string" && Object.hasOwn(PILOT_TOPICS, interest);
   if (typeof interest !== "string" || (pilot ? !adaptive || level !== "beginner" : !Object.hasOwn(INTEREST_TOPICS, interest))) {
     return { error: "Choose a valid interest." };
   }

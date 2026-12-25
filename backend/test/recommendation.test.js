@@ -621,10 +621,10 @@ test("adaptive guided starters require exact text, no hidden script or independe
       firstVersion:"HTML and CSS — Make the sample warning red.",
       stretchFeature:attempts === 2 ? "Use a dropdown." : "Try a darker red.", firstVersionSkills:[]});
   });
-  const response = await post(profile);
-  assert.equal(response.code,200);
+  const selection = require("../services/adaptiveMatcher").selectAdaptive(profile, [], []);
+  const result = await recommendProject(profile, [], { selection });
   assert.equal(attempts,3);
-  assert.equal(response.data.mode,"starter");
+  assert.equal(result.mode,"starter");
 });
 
 test("invalid profiles and fully depleted pools skip the provider", async t => {

@@ -1,3 +1,4 @@
+import beginnerInterests from "./beginner.generated.js";
 import { pilotEnabled } from "./pilot.js";
 
 export const STEPS = assessmentSteps();
@@ -85,7 +86,7 @@ export const LEVELS = {
 };
 
 export const INTERESTS = { sports: "Basketball", gaming: "Gaming" };
-export const PILOT_INTERESTS = { fitness: "Fitness", "personal-finance": "Personal Finance" };
+export const PILOT_INTERESTS = Object.fromEntries(beginnerInterests.map(({ interest, label }) => [interest, label]));
 export const TIME_BUDGETS = {
   weekend: "One weekend",
   "few-weeks": "A few weeks",

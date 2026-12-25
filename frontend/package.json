@@ -6,7 +6,10 @@
     "test": "node --test",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "predev": "node ../scripts/build-beginner.cjs",
+    "prebuild": "node ../scripts/build-beginner.cjs",
+    "pretest": "node ../scripts/build-beginner.cjs"
   },
   "dependencies": {
     "@animate-ui/react": "^2.5.1",

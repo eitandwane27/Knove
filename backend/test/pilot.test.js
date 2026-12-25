@@ -3,29 +3,29 @@ const assert = require("node:assert/strict");
 const { approved, enableLocalBeginnerCatalog } = require("../models/beginnerCatalog");
 const { fixture } = require("../test-support/beginner");
 const { selectPilot } = require("../services/beginnerMatcher");
-const { recommendGuidedProject } = require("../services/recommendationService");
+const { recommendGuidedProject, recommendProject } = require("../services/recommendationService");
 const { saveProject, listProjects } = require("../controllers/projectController");
 
 enableLocalBeginnerCatalog();
+const interests = Object.keys(require("../models/recommendationProfile").PILOT_TOPICS);
 const rows = ["guided", "page", "click", "update"];
-const weights = [[90,10,0], [75,20,5], [65,25,10], [55,30,15]];
 function request(profile, draw, seen = []) {
   return recommendGuidedProject(profile, [], seen, [], () => draw / 100);
 }
 
-test("each mode boundary and 25 distinct projects per skill and interest", async () => {
-  assert.equal(approved.length, 200);
+test("only curated selections and 25 distinct projects per skill and interest", async () => {
+  assert.equal(approved.length, interests.length * 100);
+  assert.ok(interests.includes("music"));
+  assert.ok(interests.includes("education"));
   for (const key of ["ref", "conceptId", "title", "example"]) {
-    assert.equal(new Set(approved.map(e => e[key])).size, approved.length, key);
+    assert.equal(new Set(approved.map(e => e.interest + "/" + e[key])).size, approved.length, key);
   }
-  for (const interest of ["fitness", "personal-finance"]) {
-    for (const [i, row] of rows.entries()) {
+  for (const interest of interests) {
+    for (const row of rows) {
       const profile = fixture(interest, row);
-      const modes = ["curated", "personalized", "original"];
-      const expected = weights[i].flatMap((count, j) => Array(count).fill(modes[j]));
       for (let draw = 0; draw < 100; draw++) {
         const pick = selectPilot(profile, [], [], () => draw / 100);
-        assert.equal(pick.selectedMode, expected[draw]);
+        assert.equal(pick.selectedMode, "curated");
       }
       const seen = [];
       const pool = approved.filter(e => e.interest === interest && e.row === row);
@@ -44,13 +44,28 @@ test("each mode boundary and 25 distinct projects per skill and interest", async
   }
 });
 
+test("interactive briefs focus practice and follow-up work on behavior", async () => {
+  const { creativeMessages } = require("../services/creativeBeginner");
+  for (const row of ["click", "update"]) {
+    const profile = fixture("music", row);
+    const { brief } = await request(profile, 0);
+    const focus = row === "click" ? /button/i : /value/i;
+    assert.match(brief.whyItFits, focus);
+    assert.match(brief.practiceNext, focus);
+    assert.match(brief.stretchFeature, row === "click" ? /keyboard/i : /test/i);
+    const [system] = creativeMessages(profile, { row, ref: "test" }, []);
+    assert.match(system.content, row === "click" ? /test.*switching/i : /test.*invalid/i);
+    assert.doesNotMatch(system.content, /only improves spacing|text alignment/);
+  }
+});
+
 test("full pilot history reaches the matcher over HTTP", async t => {
   const app = require("express")();
   app.use("/api", require("../routes/recommendationRoutes"));
   const server = app.listen(0, "127.0.0.1");
   t.after(() => server.close());
   await require("node:events").once(server, "listening");
-  const seen = approved.map(({ conceptId, directionId }) => ({ conceptId, directionId }));
+  const seen = approved.filter(p => p.interest === "personal-finance").map(({ conceptId, directionId }) => ({ conceptId, directionId }));
   const recentIdeas = Array.from({ length: 12 }, (_, i) => i + "\n" + "x".repeat(598));
   const response = await fetch(`http://127.0.0.1:${server.address().port}/api/recommend`, {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -61,6 +76,7 @@ test("full pilot history reaches the matcher over HTTP", async t => {
 });
 
 test("reviewed calculations, counters and boundary conditions", () => {
+  const original = approved.filter(p => /^\d\d$/.test(p.id)).sort((a, b) => Number(a.id) - Number(b.id));
   const checks = [
     [0+1+1+" players", "zero"], [(4*400).toLocaleString("en-US")+" m", "negative"],
     [Math.min(4,3)+" of 3 · Complete", "fourth"], [90-35+" left", "beyond"],
@@ -68,13 +84,13 @@ test("reviewed calculations, counters and boundary conditions", () => {
     ["₱"+(900-350)+" left", "Goal reached"], ["₱"+(100/3).toFixed(2), "fractional"], ["₱"+70*5, "seven"],
   ];
   checks.forEach(([value, boundary], index) => {
-    const item = approved[index+30];
+    const item = original[index+30];
     assert.ok(item.example.includes(value), item.title);
     assert.ok(item.check.includes(boundary), item.title);
   });
-  assert.ok(approved[34].example.includes(150/25+" lengths"));
-  assert.ok(approved[36].example.includes("₱"+(200-168)+" change"));
-  assert.ok(approved[38].example.includes("₱"+(300/4).toFixed(2)));
+  assert.ok(original[34].example.includes(150/25+" lengths"));
+  assert.ok(original[36].example.includes("₱"+(200-168)+" change"));
+  assert.ok(original[38].example.includes("₱"+(300/4).toFixed(2)));
 });
 
 function provider(t, ...answers) {
@@ -91,17 +107,16 @@ function provider(t, ...answers) {
   });
 }
 
-test("invalid presentation retries, keeps identity, saves and reopens", async t => {
-  const fetch = provider(t, {title:"wrong"}, {palette:"navy",type:"serif"});
+test("curated selection skips AI, keeps identity, saves and reopens", async t => {
+  const fetch = provider(t);
   const p = fixture("fitness","guided");
   const result = await request(p, 99);
-  assert.equal(fetch.mock.callCount(), 2);
-  assert.equal(result.deliveredMode, "personalized");
-  assert.match(result.brief.portfolioProof, /navy/);
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.equal(result.deliveredMode, "curated");
   assert.notEqual((await request(p, 0, [result])).conceptId, result.conceptId);
   let saved;
   const collection = {
-    findOneAndUpdate: (_, change) => saved = change.$setOnInsert,
+    findOneAndUpdate: (_, change) => ({ value: saved = change.$setOnInsert }),
     find: () => ({ sort: () => ({ toArray: () => [saved] }) }),
   };
   const response = { locals: { db: { collection: name => name === "profiles" ? { findOne: () => null } : collection }, account: { _id: "user_test" } },
@@ -115,13 +130,31 @@ test("invalid presentation retries, keeps identity, saves and reopens", async t 
   }
 });
 
-test("network failure uses an unseen reviewed entry without changing rows", async t => {
+test("every Beginner category skips the provider even with a key and a high draw", async t => {
   const fetch = provider(t);
-  const result = await request(fixture("personal-finance", "update"), 99, [approved[39]]);
+  for (const interest of interests) {
+    for (const row of rows) {
+      const profile = fixture(interest, row);
+      const last = approved.filter(p => p.interest === interest && p.row === row).at(-1);
+      const result = await request(profile, 99, [last]);
+      assert.equal(fetch.mock.callCount(), 0);
+      assert.equal(result.selectedMode, "curated");
+      assert.equal(result.deliveredMode, "curated");
+      assert.equal(result.source, "curated");
+      assert.equal(result.directionId, row);
+      assert.notEqual(result.conceptId, last.conceptId);
+    }
+  }
+});
+
+test("standalone AI presentation retries invalid styles", async t => {
+  const fetch = provider(t, {title:"wrong"}, {palette:"navy",type:"serif"});
+  const profile = fixture("fitness", "guided");
+  const pick = { ...selectPilot(profile), selectedMode: "personalized" };
+  const result = await recommendProject(profile, [], { pick, maxAttempts: 2 });
   assert.equal(fetch.mock.callCount(), 2);
-  assert.equal(result.selectedMode, "original");
-  assert.equal(result.deliveredMode, "curated");
-  assert.equal(result.conceptId, approved.at(-1).conceptId);
+  assert.equal(result.deliveredMode, "personalized");
+  assert.match(result.brief.portfolioProof, /navy/);
 });
 
 test("original page, preset and calculation keep their own row and generated sample", async t => {
@@ -137,7 +170,9 @@ test("original page, preset and calculation keep their own row and generated sam
   ];
   const fetch = provider(t, ...answers.map(answer => ({...base, ...answer})));
   for (const [index, row] of ["page","click","update"].entries()) {
-    const result = await request(fixture("fitness", row), 99);
+    const profile = fixture("fitness", row);
+    const pick = { ...selectPilot(profile), selectedMode: "original", creative: true };
+    const result = await recommendProject(profile, [], { pick, maxAttempts: 2 });
     assert.equal(result.deliveredMode, "original", row + " " + JSON.parse(JSON.parse(fetch.mock.calls.at(-1).arguments[1].body).messages[1].content).rejection);
     assert.equal(result.conceptId, "creative-fitness-" + row);
     assert.ok(result.brief.firstVersion.includes(["blue arrow", "Red wall", "(36)"][index]));

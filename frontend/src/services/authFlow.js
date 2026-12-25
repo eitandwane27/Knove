@@ -6,8 +6,16 @@ export function continueWithGoogle(clerk, savingIdea) {
   return clerk.client.signIn.authenticateWithRedirect({
     strategy: "oauth_google",
     redirectUrl: "/sso-callback",
-    redirectUrlComplete: savingIdea ? "/?resumeSave=1#" + IDEA : "/#" + PROFILE,
+    redirectUrlComplete: savingIdea ? "/?signedIn=1&resumeSave=1#" + IDEA : "/?signedIn=1#" + PROFILE,
   });
+}
+
+export function consumeSignInReturn({ location, history } = window) {
+  const url = new URL(location.href);
+  if (url.searchParams.get("signedIn") !== "1") return false;
+  url.searchParams.delete("signedIn");
+  history.replaceState(history.state, "", url);
+  return true;
 }
 
 export function consumeSaveIntent() {

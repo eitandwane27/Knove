@@ -1,6 +1,6 @@
 const express = require("express");
 const { getAccount } = require("../services/clerk");
-const { updateProjectStep, setPinnedProject, saveProject, listProjects, updateProjectStatus } = require("../controllers/projectController");
+const { updateProjectStep, setPinnedProject, saveProject, unsaveProject, restoreProject, listProjects, updateProjectStatus } = require("../controllers/projectController");
 
 function requireJson(request, response, next) {
   if (!request.is("application/json")) {
@@ -41,6 +41,8 @@ function createAccountRoutes(getDatabase) {
 
   router.put("/profile/pin", json, requireAccount, setPinnedProject);
   router.post("/projects", json, requireAccount, saveProject);
+  router.delete("/projects/:id", json, requireAccount, unsaveProject);
+  router.post("/projects/:id/restore", json, requireAccount, restoreProject);
   router.get("/projects", requireAccount, listProjects);
   router.patch("/projects/:id/checklist", json, requireAccount, updateProjectStep);
   router.patch("/projects/:id", json, requireAccount, updateProjectStatus);

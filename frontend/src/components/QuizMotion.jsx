@@ -97,7 +97,7 @@ export function QuizChoice({ name, value, checked, onChange, disabled, children,
   if (reacted && (!moving || !checked)) setReacted(false);
   const showCheck = name !== "timeBudget" && !disabled;
   return (
-    <motion.label className={interest ? "choice interest-pill" : "choice"}
+    <motion.label className="choice"
       layout={moving && interest ? "position" : false} transition={spring.reflow}
       data-reacting={moving && reacted && checked || undefined}>
       <input type="radio" name={name} value={value} checked={checked} disabled={disabled}

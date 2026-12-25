@@ -13,12 +13,12 @@ const exclusions = [
   "No logins, storage, APIs, multiple synchronized views, live pricing, payment processing, personal records, individualized training or financial advice, or paid access."
 ];
 const entries = [];
-const pilotProjects = [
-  ...require("./approvedBeginner.json"),
-  ...require("./beginnerExpansion.json"),
-].map(item => ({
+const categories = require("./beginner.generated.json");
+const pilotProjects = Object.values(categories).flatMap(category => category.projects).map(item => ({
   ...item, conceptId: "beginner-" + item.interest + "-" + item.id, directionId: item.row, status: "preview",
 }));
+
+const projectsByInterest = Map.groupBy(pilotProjects, item => item.interest);
 
 function entry(interest, conceptId, directionId, row, details, facts, failureCase, title) {
   entries.push({
@@ -65,7 +65,7 @@ visual(fitness, "gym", details(membership, "first-time gym visitors",
   layout("Gym Membership", ["Walk-in ₱150; monthly ₱1,500", "6 AM to 9 PM; 12 Market Street"]));
 visual(fitness, "schedule", details(workouts, "gym visitors following a sample routine",
   "Before starting a day's exercises", "Find the exercises, sets, reps and rest for the day."),
-  "Monday Workout", "Weekly Workout Schedule",
+  "Daily Workout Plan", "Weekly Workout Schedule",
   layout("Monday Workout", ["Squats: 3 sets of 8", "Rest 60 seconds"]),
   layout("Workout Schedule", ["Monday: squats 3×8, rest 60 seconds", "Thursday: rows 3×10, rest 45 seconds"]));
 approved(fitness, "alternatives", "click", "Exercise Alternative Finder",
@@ -83,12 +83,12 @@ approved(fitness, "membership", "update", "Gym Membership Cost Calculator",
 
 visual(finance, "budget", details(bills, "salaried adults viewing a fictional budget",
   "At payday", "See how the sample salary is allocated."),
-  "Payday Allocation", "Monthly Budget Breakdown",
+  "Payday Budget Breakdown", "Monthly Budget Breakdown",
   layout("Payday Allocation", ["Bills ₱15,000", "Salary ₱30,000"]),
   { kind: "budget", salary: 3000000, parts: [{ label: "Bills", amount: 1500000 }, { label: "Food", amount: 900000 }, { label: "Savings", amount: 600000 }] });
 visual(finance, "bills", details(bills, "people checking bills before payday",
   "Before upcoming due dates", "See sample due dates, bill amounts and payday."),
-  "Next Bill", "Monthly Bill Calendar",
+  "Bill Due Date Reminder", "Monthly Bill Calendar",
   layout("Next Bill", ["Internet ₱1,200", "Due May 10"]),
   layout("Monthly Bills", ["Internet ₱1,200 due May 10", "Power ₱800 due May 14", "Payday May 15"]));
 approved(finance, "subscriptions", "click", "Subscription Cost Visualizer",
@@ -180,4 +180,4 @@ function enableLocalBeginnerCatalog() {
   }
 }
 
-module.exports = { approved: pilotProjects, enableBeginnerPilot, enableLocalBeginnerCatalog, entries, entryKey, demoFor };
+module.exports = { approved: pilotProjects, projectsByInterest, enableBeginnerPilot, enableLocalBeginnerCatalog, entries, entryKey, demoFor };

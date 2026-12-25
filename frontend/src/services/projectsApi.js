@@ -30,6 +30,14 @@ export function saveProject({ source, brief, conceptId, directionId, deliveredMo
   return sendJson("/projects", "POST", { source, brief, ...(deliveredMode && { conceptId, directionId, deliveredMode }) }, session);
 }
 
+export function unsaveProject({ id, savedAt }, session, progress) {
+  return sendJson("/projects/" + encodeURIComponent(id), "DELETE", { savedAt, progress }, session);
+}
+
+export function restoreProject(id, undoId, session) {
+  return sendJson("/projects/" + encodeURIComponent(id) + "/restore", "POST", { undoId }, session);
+}
+
 export function listProjects(signal, session) {
   return request("/projects", { signal }, session);
 }

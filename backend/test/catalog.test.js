@@ -9,8 +9,8 @@ test("catalog preserves the approved split and holds incomplete projects", () =>
   assert.equal(new Set(concepts.map(c => c.id)).size, 17);
   assert.equal(concepts.filter(c => c.interest === "sports").length, 10);
   assert.equal(concepts.filter(c => c.interest === "gaming").length, 7);
-  assert.equal(concepts.filter(c => c.title === "My Shot").length, 1);
-  assert.equal(concepts.find(c => c.title === "Run It Back").status, "held");
+  assert.equal(concepts.filter(c => c.title === "Basketball Shot Chart").length, 1);
+  assert.equal(concepts.find(c => c.title === "Run It Back Highlight Editor").status, "held");
   assert.deepEqual(concepts.filter(c => c.status === "held").map(c => c.id),
     ["posterized", "clutch-or-choke", "run-it-back", "dayo"]);
   assert.equal(concepts.find(c => c.id === "shot-clock").directions[0].minimumTime, "weekend");

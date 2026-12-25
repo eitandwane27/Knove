@@ -7,6 +7,7 @@ import { animate } from "motion";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useMotionAllowed } from "./landingMotion.js";
+import { SceneSwitch, useProjectScene } from "./components/LandingScene.jsx";
 import LandingHero from "./components/LandingHero.jsx";
 import { CodingBot } from "./components/HeroArt.jsx";
 import "./ideaReveal.css";
@@ -15,12 +16,13 @@ import MyProfile from "./components/MyProfile.jsx";
 import ProjectBrief from "./components/ProjectBrief.jsx";
 import QuizForm from "./components/QuizForm.jsx";
 import SaveProject from "./components/SaveProject.jsx";
-import { FlowButton } from "./components/FlowMotion.jsx";
+import AccountNav from "./components/AccountNav.jsx";
 import { STEPS, canRequestIdea } from "./quizOptions.js";
 import { pilotEnabled } from "./pilot.js";
 import { answersMatch, historyFor, rememberResult, restoreSession } from "./quizSession.js";
 import { HOME, IDEA, PREFERENCES, PROFILE, resolveScreen, skillRoute } from "./routes.js";
 import { requestRecommendation } from "./services/recommendationApi.js";
+import { restoreProject, unsaveProject } from "./services/projectsApi.js";
 
 const STORAGE_KEY = "knove.quiz.v1";
 function readSession() {
@@ -37,7 +39,8 @@ function readRoute() {
 
 export default function App() {
   const [session, setSession] = useState(readSession);
-  const { user } = useAccount();
+  const { user, clerk, ready, notifyProjectSaved, notifyProjectUnsaved, undoSave, dismissToast } = useAccount();
+  const [libraryVersion, setLibraryVersion] = useState(0);
   const saved = session.recommendationSaved && !!user && session.savedBy === user.id;
   const [route, setRoute] = useState(readRoute);
   const [submitting, setSubmitting] = useState(false);
@@ -55,6 +58,7 @@ export default function App() {
   const { profile: inProfile, projectId, route: currentRoute } = screen;
   const isProfile = Boolean(inProfile);
   const previousProfile = useRef(isProfile);
+  const [scene, chooseScene] = useProjectScene();
   const isLanding = currentRoute === HOME;
   const { phase, logo } = useIntro(isLanding);
   const homeExit = useRef(null);
@@ -91,6 +95,7 @@ export default function App() {
     };
   }, [smoothLanding]);
   const previousRoute = useRef(null);
+  const dashboardPosition = useRef(null);
   const finderRoute = inProfile ? resolveScreen("", session).route : currentRoute;
   const ideaHref = session.recommendation && `#${IDEA}`;
   const previousIdea = Boolean(ideaHref) && !answersMatch(session.profile, session.recommendationProfile);
@@ -99,11 +104,28 @@ export default function App() {
   useEffect(() => {
     function syncRoute() {
       const next = readRoute();
+      if (previousRoute.current === PROFILE && next.startsWith(PROFILE + "/projects/")) {
+        dashboardPosition.current = window.scrollY;
+      }
       setRoute(next);
     }
     window.addEventListener("hashchange", syncRoute);
     return () => window.removeEventListener("hashchange", syncRoute);
   }, []);
+
+  useLayoutEffect(() => {
+    const from = previousRoute.current;
+    previousRoute.current = currentRoute;
+    if (from === currentRoute && currentRoute !== IDEA) return;
+    const returning = currentRoute === PROFILE && from?.startsWith(PROFILE + "/projects/");
+    const link = returning && dashboardPosition.current !== null
+      ? Array.from(main.current.querySelectorAll(".focus-dashboard a")).find(a => a.hash === "#" + from)
+      : null;
+    const target = link ?? main.current.querySelector("h1:not([inert] h1)");
+    target?.focus({ preventScroll: true });
+    window.scrollTo({ top: link ? dashboardPosition.current : 0, behavior: "instant" });
+    if (!projectId) dashboardPosition.current = null;
+  }, [currentRoute, projectId, session.recommendation]);
 
   useEffect(() => {
     if (route !== currentRoute && readRoute() === route) {
@@ -117,12 +139,7 @@ export default function App() {
       setSession(current => current.quizRoute === currentRoute ? current : { ...current, quizRoute: currentRoute });
     }
     setError(null);
-    if (previousRoute.current !== currentRoute || currentRoute === IDEA) {
-      previousRoute.current = currentRoute;
-      setConfirmRestart(false);
-      main.current.querySelector("h1:not([inert] h1)")?.focus({ preventScroll: true });
-      window.scrollTo(0, 0);
-    }
+    setConfirmRestart(false);
     return () => pending.current?.abort();
   }, [currentRoute, inProfile, session.recommendation]);
 
@@ -139,11 +156,11 @@ export default function App() {
     setRoute(nextRoute);
   }
 
-  function goHome(event, fromLogo = false) {
+  function goHome(event) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (homeExit.current) return;
-    const returning = fromLogo && motionAllowed && (phase === "skip" || phase === "done");
+    const returning = motionAllowed && (phase === "skip" || phase === "done");
     if (returning) {
       animate(logo.current.querySelector("[data-character]"),
         { rotate: [-10, 0], scale: [0.87, 1] }, spring.pop);
@@ -180,15 +197,43 @@ export default function App() {
     else restartQuiz();
   }
 
-  function markRecommendationSaved(recommendation, savedBy) {
+  async function removeSave(receipt, owner, progress) {
+    const active = clerk.session;
+    if (active?.user.id !== owner) throw new Error("Sign in again to unsave this project.");
+    const { undoId } = await unsaveProject(receipt, active, progress);
+    const recommendation = session.savedBy === owner && session.receipt?.id === receipt.id &&
+      session.receipt.savedAt === receipt.savedAt ? session.recommendation : null;
+    setSession(current => current.savedBy === owner && current.receipt?.id === receipt.id &&
+      current.receipt.savedAt === receipt.savedAt
+      ? { ...current, recommendationSaved: false, savedBy: null, receipt: null }
+      : current);
+    if (!progress) setLibraryVersion(version => version + 1);
+    notifyProjectUnsaved(undoId && (async () => {
+      if (clerk.session?.user.id !== owner) throw new Error("Sign in again to restore this project.");
+      await restoreProject(receipt.id, undoId, clerk.session);
+      setSession(current => recommendation && current.recommendation === recommendation && !current.recommendationSaved
+        ? { ...current, recommendationSaved: true, savedBy: owner, receipt }
+        : current);
+      setLibraryVersion(version => version + 1);
+    }));
+  }
+
+  function markRecommendationSaved(recommendation, savedBy, { project, created }) {
+    const receipt = { id: project._id, savedAt: project.savedAt };
+    const untouched = project.status === "not-started" && !project.completedStepKeys?.length;
+    notifyProjectSaved(created ? () => removeSave(receipt, savedBy) : null, created === false);
     setSession(current => current.recommendation === recommendation
-      ? { ...current, recommendationSaved: true, savedBy }
+      ? { ...current, recommendationSaved: true, savedBy, receipt: untouched ? receipt : null }
       : current);
   }
 
   async function submit(event) {
     event.preventDefault();
     if (pending.current || revealing || noMatches || !canRegenerate) return;
+    if (!ready || (user && !clerk?.session)) {
+      setError(new Error("Still checking your sign-in. Try again in a moment."));
+      return;
+    }
 
     const controller = new AbortController();
     pending.current = controller;
@@ -202,7 +247,7 @@ export default function App() {
       if (motionAllowed) flushSync(() => setRevealing(true));
       const entrance = reveal.current?.getAnimations() ?? [];
       const [recommendation] = await Promise.all([
-        requestRecommendation(profile, controller.signal, recentIdeas, seen, usedFormats),
+        requestRecommendation(profile, controller.signal, recentIdeas, seen, usedFormats, clerk?.session),
         Promise.allSettled(entrance.map(animation => animation.finished)),
       ]);
       if (controller.signal.aborted || readRoute() !== currentRoute) {
@@ -238,20 +283,22 @@ export default function App() {
       }}>Skip to content</a>
       <header className="app-heading" data-intro={phase}>
         <div className="app-heading-inner">
-          <a className="wordmark" href={`#${HOME}`} onClick={event => goHome(event, true)} aria-label="Knove home">
+          <a className="wordmark" href={`#${HOME}`} onClick={goHome} aria-label="Knove home">
             <Wordmark ref={logo} />
           </a>
           <nav className="app-nav" aria-label="Main navigation">
-            <a className="nav-button" href={`#${finderRoute}`} onClick={isLanding ? goHome : undefined} aria-current={inProfile ? undefined : "page"}>Project finder</a>
-            <FlowButton asChild>
-              <a className="nav-button nav-profile" href={`#${PROFILE}`} aria-current={inProfile ? (projectId ? "location" : "page") : undefined}>My profile</a>
-            </FlowButton>
+            {isLanding && <SceneSwitch scene={scene} onChange={chooseScene} />}
+            <AccountNav current={inProfile ? (projectId ? "location" : "page") : undefined} />
           </nav>
         </div>
       </header>
       <main id="main" className={isLanding ? "flow-main landing" : "flow-main"} ref={main} tabIndex={-1}>
         {inProfile ? (
-          <MyProfile key={user?.id ?? "guest"} projectId={projectId} finderRoute={finderRoute} />
+          <MyProfile key={user?.id} libraryVersion={libraryVersion} projectId={projectId} finderRoute={finderRoute}
+            onRemove={({ _id, savedAt, status, completedStepKeys }) => {
+              dismissToast();
+              return removeSave({ id: _id, savedAt }, user.id, { status, completedStepKeys });
+            }} />
         ) : currentRoute === IDEA ? (
           <ProjectBrief
             key={session.recommendation.brief.title}
@@ -267,6 +314,7 @@ export default function App() {
               recommendation={session.recommendation}
               saved={saved}
               onSaved={markRecommendationSaved}
+              onUnsave={saved && session.receipt ? () => undoSave(() => removeSave(session.receipt, user.id)) : undefined}
               onStartOver={startOver}
               editHref={`#${PREFERENCES}`}
               incomplete={!canRegenerate}
@@ -274,7 +322,7 @@ export default function App() {
             />
           </ProjectBrief>
         ) : isLanding ? (
-          <LandingHero phase={phase} landingScroll={landingScroll} opening={homeOpening} />
+          <LandingHero scene={scene} phase={phase} landingScroll={landingScroll} opening={homeOpening} />
         ) : (
           <QuizForm
             fromLanding={session.quizRoute === HOME}

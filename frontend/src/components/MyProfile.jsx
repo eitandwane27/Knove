@@ -6,31 +6,44 @@ import { useMotionAllowed } from "../landingMotion.js";
 import { listProjects, setPinnedProject, updateProjectStep, updateProjectStatus } from "../services/projectsApi.js";
 import { useAccount } from "../Account.jsx";
 import { PROFILE } from "../routes.js";
-import { defaultFilters, initialLibrary, libraryReducer, statuses } from "../focusLibrary.js";
+import { defaultFilters, initialLibrary, libraryReducer } from "../focusLibrary.js";
 import FocusDashboard from "./FocusDashboard.jsx";
 import ProjectChecklist, { SaveError } from "./ProjectChecklist.jsx";
-import AuthDialog from "./AuthDialog.jsx";
 import ProjectBrief from "./ProjectBrief.jsx";
-import { FlowButton, FlowLabel, FlowNotice } from "./FlowMotion.jsx";
+import { FlowButton, FlowNotice } from "./FlowMotion.jsx";
 
 function SavedProjectsSkeleton() {
   return (
     <>
       <span className="visually-hidden" role="status">Loading saved projects…</span>
-      <div className="projects-skeleton" aria-hidden="true">
-        <ul className="project-counts">
-          {Object.keys(statuses).map(status => (
-            <li key={status}><span className="skeleton-count" /><span className="skeleton-label" /></li>
-          ))}
-        </ul>
-        <ul className="saved-projects">
-          {["17rem", "12.5rem", "9.5rem"].map(width => (
-            <li className="profile-project" key={width}>
-              <span className="profile-project-link">
-                <span className="skeleton-folder" />
-                <span className="skeleton-title" style={{ width }} />
-              </span>
-              <span className="profile-project-status skeleton-status" />
+      <div className="focus-dashboard focus-loading" aria-hidden="true">
+        <div className="focus-search"><span /></div>
+        <div className="focus-tools">
+          <div><span /><span /><span /><span /><span /></div>
+          <span className="loading-filter" />
+          <span />
+        </div>
+        <div className="focus-panel">
+          <div>
+            <div className="focus-pinned"><span /></div>
+            <span className="loading-title" />
+            <span /><span />
+            <div className="focus-actions"><span /><span /></div>
+          </div>
+          <div className="focus-checklist">
+            <div><span /><span /></div>
+            <span className="focus-progress" />
+            {[72, 58, 82].map(width => (
+              <div className="loading-step" key={width}><span style={{ width: width + "%" }} /></div>
+            ))}
+          </div>
+        </div>
+        <span className="loading-heading" />
+        <ul className="focus-rows">
+          {[48, 65, 39].map(width => (
+            <li key={width}>
+              <div className="loading-project"><span className="focus-icon" /><span style={{ width: width + "%" }} /></div>
+              <span className="focus-status" /><span /><span />
             </li>
           ))}
         </ul>
@@ -62,7 +75,7 @@ export default function MyProfile(props) {
       if (!controller.signal.aborted) dispatch({ ...scope, type: "loadFailed", message: error.message });
     });
     return () => controller.abort();
-  }, [account, session, version]);
+  }, [account, session, version, props.libraryVersion]);
 
   async function write(lock, change, send) {
     if (requests.current.has(lock) || session?.user.id !== account || state.account !== account) return;
@@ -82,6 +95,7 @@ export default function MyProfile(props) {
 
   return <ProfileView {...props} {...(account && state.account === account ? state : initialLibrary())}
     filters={filters} onFilters={setFilters} refresh={() => setVersion(value => value + 1)}
+    onUnsave={project => write(project._id, { unsave: true }, () => props.onRemove(project))}
     onPin={pinnedProjectId => write("pin", { pinnedProjectId }, () => setPinnedProject(pinnedProjectId, session))}
     onStatus={(id, status) => write(id, { status }, () => updateProjectStatus(id, status, session))}
     onStep={(id, key, completed) => write(id, { key, completed }, () => updateProjectStep(id, key, completed, session))} />;
@@ -89,12 +103,9 @@ export default function MyProfile(props) {
 
 export function ProfileView({ projectId, finderRoute, loadError, refresh, ...dashboard }) {
   const { library, pending, errors, onStep, onStatus } = dashboard;
-  const { clerk, ready, user, displayName, editName, profileError } = useAccount();
+  const { ready, user, openAuth } = useAccount();
   const moving = useMotionAllowed();
   const { spring, transition } = useMotionTokens();
-  const [error, setError] = useState(null);
-  const [authMode, setAuthMode] = useState(null);
-  const [signingOut, setSigningOut] = useState(false);
   const briefHeading = useRef(null);
   const selected = library?.projects.find(project => project._id === projectId);
   const guest = ready && !user;
@@ -110,19 +121,6 @@ export function ProfileView({ projectId, finderRoute, loadError, refresh, ...das
   useEffect(() => {
     briefHeading.current?.focus({ preventScroll: true });
   }, [selected?._id]);
-
-  async function logout() {
-    setSigningOut(true);
-    setError(null);
-    try {
-      // A same-hash redirect can leave Clerk waiting for a page navigation.
-      await clerk.signOut(() => window.location.reload());
-    } catch (err) {
-      setError(err);
-    } finally {
-      setSigningOut(false);
-    }
-  }
 
   if (selected?.brief) {
     const failed = errors[selected._id];
@@ -148,31 +146,18 @@ export function ProfileView({ projectId, finderRoute, loadError, refresh, ...das
       )}
       <header className="profile-overview">
         <h1 id="profile-title" tabIndex={-1}>{guest ? "My profile" : "Saved projects"}</h1>
-        {user && <details className="focus-account">
-          <summary>Account</summary>
-          <div>
-            <strong>{displayName}</strong>
-            <p>{user.primaryEmailAddress?.emailAddress}</p>
-            <button className="auth-switch" type="button" onClick={editName}>Edit name</button>
-            {profileError && <p role="alert">{profileError}</p>}
-            <FlowButton className="btn btn--secondary" type="button" disabled={signingOut} onClick={logout}>
-              <FlowLabel>{signingOut ? "Signing out…" : "Sign out"}</FlowLabel>
-            </FlowButton>
-          </div>
-        </details>}
       </header>
-      {error && <FlowNotice role="alert">{error.message}</FlowNotice>}
       {library && projectId ? (
         <motion.div className="profile-empty" {...reveal(0.08)}>
           <p>This project isn’t in your saved projects.</p>
           <FlowButton asChild><a className="btn btn--secondary" href={`#${PROFILE}`}>Back to saved projects</a></FlowButton>
         </motion.div>
+      ) : !guest && !library && !loadError ? (
+        <SavedProjectsSkeleton />
       ) : !guest ? (
         library?.projects.length ? <FocusDashboard {...dashboard} /> : (
         <div className="profile-library">
-          {!library && !loadError ? (
-            <SavedProjectsSkeleton />
-          ) : !library ? (
+          {!library ? (
             <div className="profile-empty">
               <FlowNotice role="alert">{loadError}</FlowNotice>
               <FlowButton className="btn btn--secondary" type="button" onClick={refresh}>Try again</FlowButton>
@@ -189,12 +174,11 @@ export function ProfileView({ projectId, finderRoute, loadError, refresh, ...das
         <>
           <motion.p {...reveal(0.04)}>Sign in to reopen your saved projects and update their status.</motion.p>
           <motion.div className="profile-access" {...reveal(0.12)}>
-            <FlowButton className="btn btn--primary" type="button" onClick={() => setAuthMode("email")}>Sign in</FlowButton>
-            <FlowButton className="btn btn--secondary" type="button" onClick={() => setAuthMode("signup")}>Sign up</FlowButton>
+            <FlowButton className="btn btn--primary" type="button" onClick={() => openAuth("email")}>Sign in</FlowButton>
+            <FlowButton className="btn btn--secondary" type="button" onClick={() => openAuth("signup")}>Sign up</FlowButton>
           </motion.div>
         </>
       )}
-      {authMode && <AuthDialog initialMode={authMode} onDismiss={() => setAuthMode(null)} />}
     </section>
     </ReducedMotionConfig>
   );

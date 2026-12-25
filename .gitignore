@@ -13,6 +13,11 @@ frontend/dist/
 *.pfx
 .npmrc
 .netrc
+.aws/
+*.har
+id_rsa
+id_ed25519
+*.ppk
 *.jks
 *.keystore
 credentials.json
@@ -21,6 +26,10 @@ service-account*.json
 *.local.env
 *.log
 /frontend/src/beginner.local.js
+/backend/models/beginner.generated.json
+/frontend/src/beginner.generated.js
+# Standalone export of the navbar preview
+/frontend/preview/Knove-Navbar.html
 
 # Agent tools, skills and local design notes
 .agents/

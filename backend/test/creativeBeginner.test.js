@@ -22,9 +22,10 @@ test("detects overlapping needs despite different titles", () => {
   assert.equal(similarIdea({title:"Gym Equipment Guide"}, ["Gym Day Pass"]), true);
   assert.equal(similarIdea({title:"Bill Splitter"}, ["Monthly Bill Calendar"]), false);
 });
-test("all references available without a fixed concept", () => {
+test("original prompts use only references for this interest and row", () => {
   const data = JSON.parse(creativeMessages({interest:"fitness",timeBudget:"weekend"}, {row:"guided"}, [])[1].content);
-  assert.equal(data.inspiration.length,40);
+  assert.equal(data.inspiration.length, 5);
+  assert.ok(data.inspiration.every(i => i.category === "Fitness" && i.level === "Guided"));
   assert.equal(data.selection.need,undefined);
 });
 test("numeric demos compute results locally and reject invalid inputs", () => {

@@ -1,13 +1,13 @@
 // stdout is JSON Lines. Only an authorized --live --limit=N run contacts the provider.
 const { parseArgs } = require("node:util");
 const { entries, entryKey } = require("../models/beginnerCatalog");
-const { BRANCHES, PILOT_TOPICS } = require("../models/recommendationProfile");
+const { BRANCHES } = require("../models/recommendationProfile");
 const { pickBeginner } = require("../services/beginnerMatcher");
 const { recommendBeginner } = require("../services/recommendationService");
 const { checkLimit, withCallLimit, track } = require("./previewCalls");
 
 const rows = ["guided", "page", "click", "update"];
-const groups = Object.keys(PILOT_TOPICS).flatMap(interest => rows.map(row => ({ interest, row })));
+const groups = [...new Set(entries.map(e => e.interest))].flatMap(interest => rows.map(row => ({ interest, row })));
 const sameGroup = (a, b) => a.interest === b.interest && a.row === b.row;
 
 function targets(catalog) {

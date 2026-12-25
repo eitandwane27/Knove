@@ -30,7 +30,7 @@ Use the learner's interest naturally. Explain what someone can actually do, with
 
 Return a JSON object only. Give each field a different job.
 {${ids}
-  "title": "<descriptive working title, 2 to 6 words, under 40 characters>",
+  "title": "<descriptive working title, 2 to 6 words, under 40 characters. Wit and questions are welcome when the title makes the project clear on its own. Avoid vague fragments>",
   "realLifeExample": "<one sentence, 18 words or less. Tell the learner what to build for whom and why. Leave the controls for firstVersion>",
   "firstVersion": "${tools} — <one sentence under 22 words. ${version}. Skip setup>",
   "firstTask": "<one small visible change to make first, in up to 14 words. Start with a verb. Leave later steps out>",

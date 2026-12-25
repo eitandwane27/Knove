@@ -30,7 +30,7 @@ test("pilot profiles must use the beginner branch", () => {
 });
 
 test("pilot format exclusions are isolated from legacy IDs and selection hints", () => {
-  assert.deepEqual(PILOT_TOPICS, { fitness: "Fitness", "personal-finance": "Personal Finance" });
+  assert.equal(PILOT_TOPICS.music, "Music");
   assert.deepEqual(PILOT_SLOTS, { visual: ["visual-1", "visual-2", "visual-3"], interactive: ["interactive-1", "interactive-2", "interactive-3"] });
   const p = fixture("fitness", "page");
   const valid = { conceptId: "inspired-fitness", directionId: "visual-1" };
@@ -40,7 +40,9 @@ test("pilot format exclusions are isolated from legacy IDs and selection hints",
   assert.deepEqual(validateProfile({ ...p, usedFormats: [valid, other, legacy, legacy, mixed], entry: "gym", status: "reviewed" }), { profile: p, usedFormats: [valid, other] });
   assert.ok(validateProfile({ ...p, usedFormats: [valid, valid] }).error);
   assert.ok(validateProfile({ ...p, usedFormats: Array(13).fill(legacy) }).error);
-  assert.deepEqual(validateProfile({ ...p, interest: "sports", usedFormats: [valid, valid, legacy] }).usedFormats, [legacy]);
+  const intermediate = { ...p, level: "intermediate", interest: "sports",
+    skills: { manageState: "new", useApi: "new", buildApi: "new" } };
+  assert.deepEqual(validateProfile({ ...intermediate, usedFormats: [valid, valid, legacy] }).usedFormats, [legacy]);
 });
 
 test("162 profiles choose the exact reviewed row, alternate and exhaust unique pairs", () => {

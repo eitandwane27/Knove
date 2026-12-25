@@ -50,13 +50,24 @@ test("both skills links reach the quiz and the hero offers a direct jump to proj
   assert.doesNotMatch(html, /(?:toolkit|robot)\.png/);
 });
 
-test("Sky is the only scene mounted by default and both controls stay available", async () => {
+test("Sky is the only scene mounted by default without a floating switcher", async () => {
   const { html } = await renderHome();
   assert.ok(html.includes('class="scene-sky"'));
   assert.ok(!html.includes('class="scene-space"'));
-  const controls = html.split('aria-label="Project background"')[1].split("</div>")[0];
-  assert.match(controls, /aria-pressed="true"[^>]*>.*Sky<\/button>/s);
-  assert.match(controls, /aria-pressed="false"[^>]*>.*Space<\/button>/s);
+  assert.doesNotMatch(html, /scene-switch/);
+});
+
+test("the navbar offers both backgrounds and identifies the selected scene", async t => {
+  const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false } });
+  t.after(() => vite.close());
+  const { SceneSwitch } = await vite.ssrLoadModule("/src/components/LandingScene.jsx");
+  for (const scene of ["sky", "space"]) {
+    const control = renderToStaticMarkup(createElement(SceneSwitch, { scene }));
+    assert.match(control, /aria-label="Project background".*Sky<\/button>.*Space<\/button>/s);
+    assert.match(control, new RegExp(`data-scene="${scene}"`));
+    assert.deepEqual([...control.matchAll(/aria-pressed="(true|false)"/g)].map(m => m[1]),
+      [String(scene === "sky"), String(scene === "space")]);
+  }
 });
 
 test("Mochi's thinking and idea artwork stays in the decorative hero", async () => {

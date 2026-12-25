@@ -8,6 +8,7 @@ const recommendationRoutes = require("./routes/recommendationRoutes");
 function createApp({ database = getDatabase } = {}) {
   require("./models/beginnerCatalog").enableBeginnerPilot();
   const app = express();
+  app.locals.database = database;
   app.get("/api/health", (_request, response) => {
     response.json({ status: "ok" });
   });

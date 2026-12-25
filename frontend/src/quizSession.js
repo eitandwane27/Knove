@@ -3,8 +3,6 @@ import { pilotEnabled } from "./pilot.js";
 import { CHECKLIST, HOME, IDEA } from "./routes.js";
 import { rememberDirection } from "./services/recommendationApi.js";
 
-// Remember all curated ideas across interests and levels, plus recent originals.
-const pilotHistoryLimit = 200 + 32;
 const slots = new Set(["spotlight", "contrast", "story", "prediction", "experiment", "challenge"]);
 const inspired = new Set(Object.keys(INTERESTS).map(id => "inspired-" + id));
 
@@ -20,17 +18,42 @@ function pilotSlot(pair) {
     && /^(visual|interactive)-[123]$/.test(pair.directionId);
 }
 
-function pilotPair(pair) {
-  const expanded = /^beginner-(?:fitness|personal-finance)-(guided|page|click|update)-(?:0[1-9]|1\d|20)$/.exec(pair?.conceptId);
-  if (expanded) return expanded[1] === pair.directionId;
-  if (/^beginner-(fitness|personal-finance)-(0[1-9]|[1-3]\d|40)$/.test(pair?.conceptId)) {
-    const index = Number(pair.conceptId.slice(-2)) - 1;
-    return pair.conceptId.includes(index % 10 < 5 ? "fitness" : "personal-finance") &&
-      pair.directionId === ["guided", "page", "click", "update"][Math.floor(index / 10)];
+// Keep the version-one flat tab format. Partition by exact parsed interest so a
+// long session in one topic cannot evict a different topic's curated history.
+function pairInterest({ conceptId, directionId } = {}) {
+  if (typeof conceptId !== "string" || typeof directionId !== "string") return;
+  const row = /^beginner-(.+)-(guided|page|click|update)-(?:0[1-9]|[1-9]\d{1,5})$/.exec(conceptId);
+  if (row && row[2] === directionId) return row[1];
+  const old = /^beginner-(fitness|personal-finance)-(0[1-9]|[1-3]\d|40)$/.exec(conceptId);
+  if (old) {
+    const index = Number(old[2]) - 1;
+    if (old[1] === (index % 10 < 5 ? "fitness" : "personal-finance") &&
+        directionId === ["guided", "page", "click", "update"][Math.floor(index / 10)]) return old[1];
   }
-  if (/^creative-(fitness|personal-finance)(?:-(?:page|click|update))?$/.test(pair?.conceptId) && typeof pair.directionId === "string"
-      && /^[\p{L}\p{N}-]{1,40}$/u.test(pair.directionId)) return true;
-  return pilotSlot(pair) || approved.get(pair?.directionId)?.includes(pair.conceptId);
+  if (conceptId.startsWith("creative-") && /^[\p{L}\p{N}-]{1,40}$/u.test(directionId))
+    return conceptId.slice(9).replace(/-(page|click|update)$/, "");
+  if (pilotSlot({ conceptId, directionId })) return conceptId.slice(9);
+  if (approved.get(directionId)?.includes(conceptId))
+    return ["gym", "schedule", "alternatives", "sets", "barbell", "membership"].includes(conceptId)
+      ? "fitness" : "personal-finance";
+}
+
+function pilotHistory(pairs) {
+  const counts = new Map(), seen = new Set(), kept = [];
+  for (const pair of pairs) {
+    const id = pair && pairInterest(pair);
+    if (!id || !Object.hasOwn(PILOT_INTERESTS, id)) continue;
+    const { conceptId, directionId } = pair;
+    const key = conceptId + "/" + directionId;
+    const curated = conceptId.startsWith("beginner-");
+    const bucket = id + "/" + (curated ? "curated" : "other");
+    const count = counts.get(bucket) ?? 0;
+    if (seen.has(key) || count >= (curated ? 100 : 32)) continue;
+    kept.push({ conceptId, directionId });
+    counts.set(bucket, count + 1);
+    seen.add(key);
+  }
+  return kept;
 }
 
 function usedSlots(pairs, pilot = false) {
@@ -54,9 +77,10 @@ export function restoreSession(saved, pilot = pilotEnabled) {
   const recommendation = typeof result?.brief?.title === "string" && typeof result.brief.firstVersion === "string"
     ? result : null;
   const history = pilot && saved?.pilotVersion !== 1 ? null : saved;
-  const seen = Array.isArray(history?.seen) ? history.seen.filter(p => pilot ? pilotPair(p) :
-    typeof p?.conceptId === "string" && typeof p.directionId === "string").slice(0, pilot ? pilotHistoryLimit : 32)
-    .map(({ conceptId, directionId }) => ({ conceptId, directionId })) : [];
+  const pairs = Array.isArray(history?.seen) ? history.seen : [];
+  const seen = pilot ? pilotHistory(pairs) : pairs.filter(p =>
+    typeof p?.conceptId === "string" && typeof p.directionId === "string").slice(0, 32)
+    .map(({ conceptId, directionId }) => ({ conceptId, directionId }));
   const used = Array.isArray(history?.usedFormats) ? history.usedFormats : [];
   const adaptive = saved?.profile?.assessmentVersion === 2;
   const lastRoute = typeof saved?.quizRoute === "string" ? saved.quizRoute : null;
@@ -66,6 +90,8 @@ export function restoreSession(saved, pilot = pilotEnabled) {
     recommendationProfile: recommendation ? saved.recommendationProfile ?? saved.profile : null,
     recommendationSaved: Boolean(recommendation && saved.recommendationSaved === true),
     savedBy: recommendation && typeof saved.savedBy === "string" ? saved.savedBy : null,
+    receipt: recommendation && saved.recommendationSaved && typeof saved.receipt?.id === "string" &&
+      typeof saved.receipt.savedAt === "string" ? { id: saved.receipt.id, savedAt: saved.receipt.savedAt } : null,
     ...(pilot ? {
       pilotVersion: 1,
       recentByInterest: Object.fromEntries(Object.keys(PILOT_INTERESTS).map(id =>
@@ -97,7 +123,9 @@ function ideaText({ brief }) {
 export function historyFor(session) {
   const { seen, usedFormats, recommendation, recentIdeas, recentByInterest, profile } = session;
   if (session.pilotVersion === 1) {
-    return { seen, usedFormats, recentIdeas: recentByInterest[profile.interest] ?? [] };
+    const active = pair => pairInterest(pair) === profile.interest;
+    return { seen: seen.filter(active), usedFormats: usedFormats.filter(active),
+      recentIdeas: recentByInterest[profile.interest] ?? [] };
   }
   return { seen, usedFormats, recentIdeas: recommendation
     ? [ideaText(recommendation), ...recentIdeas].slice(0, 3) : recentIdeas };
@@ -107,8 +135,8 @@ export function rememberResult(session, recommendation, recentIdeas) {
   const pilot = session.pilotVersion === 1;
   const { interest } = session.profile;
   return {
-    ...session, recommendation, recommendationProfile: session.profile, recommendationSaved: false,
-    seen: rememberDirection(session.seen, recommendation, pilot ? pilotHistoryLimit : 32),
+    ...session, recommendation, recommendationProfile: session.profile, recommendationSaved: false, receipt: null,
+    seen: pilot ? pilotHistory([recommendation, ...session.seen]) : rememberDirection(session.seen, recommendation),
     usedFormats: usedSlots([...session.usedFormats, recommendation], pilot),
     ...(pilot ? { recentByInterest: {
       ...session.recentByInterest,

@@ -251,7 +251,7 @@ async function recommendProject(profile, recentIdeas, { selection, inspiration, 
         if (issue) {
           rejection = "outside scope: " + issue;
         } else if (recentIdeaIndex({ ...brief, firstVersion: action(brief.firstVersion) }, recentKeys) !== -1 ||
-            (pick?.seen && (similarIdea(brief, recentIdeas) || pick.seen.some(pair =>
+            (pick?.seen && (similarIdea(brief, recentIdeas, { interest: profile.interest }) || pick.seen.some(pair =>
               pair.conceptId === result.conceptId && pair.directionId === result.directionId)))) {
           rejection = "repeated idea. Choose a different problem and outcome.";
         } else {
@@ -299,26 +299,12 @@ function recommendBeginner(profile, recentIdeas, pick) {
   return recommendProject(profile, recentIdeas, { pick });
 }
 
-async function deliverPilot(profile, recentIdeas, selection) {
-  if (selection.selectedMode !== "curated") {
-    try {
-      return await recommendProject(profile, recentIdeas, {
-        pick: { ...selection, creative: selection.selectedMode === "original" },
-        maxAttempts: 2,
-      });
-    } catch {
-      // The unseen reviewed entry is reserved for this request even on timeout.
-    }
-  }
-  return reviewedResult(profile, selection);
-}
-
 function recommendGuidedProject(profile, recentIdeas = [], seen, usedFormats, random = Math.random) {
   if (profile.assessmentVersion === 2) {
-    const pilot = Object.hasOwn(PILOT_TOPICS, profile.interest);
+    const pilot = profile.level === "beginner" && Object.hasOwn(PILOT_TOPICS, profile.interest);
     const selection = pilot ? selectPilot(profile, seen, recentIdeas, random) : selectAdaptive(profile, seen, usedFormats);
     if (!selection.reason) {
-      return pilot ? deliverPilot(profile, recentIdeas, selection) : recommendProject(profile, recentIdeas, { selection });
+      return pilot ? reviewedResult(profile, selection) : recommendProject(profile, recentIdeas, { selection });
     }
     return { code: selection.reason, error: selection.reason === "NO_FIT"
       ? "No project fits these answers yet. Try changing your preferences."

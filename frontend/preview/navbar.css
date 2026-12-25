@@ -1,0 +1,35 @@
+body{overflow-x:clip}
+[data-mode]:not([data-mode="1"]) main .scene-switch{display:none}
+nav .scene-switch{position:relative;inset:auto;background:#f1f6fc;box-shadow:none;padding:4px}
+nav .scene-switch button{width:84px;height:34px;font-size:14px}
+nav .scene-switch svg{width:23px;height:23px}
+[data-mode="2"] nav .scene-switch button[aria-pressed=true]{display:none}
+[data-mode="2"] nav .scene-switch button{width:34px;font-size:0;gap:0}
+[data-mode="2"] nav .scene-switch:before{display:none}
+[data-night=true] .landing-copy{background:linear-gradient(#e8e9ff,#fafaff)}
+button.nav-member{position:relative;border:none;cursor:pointer}
+.orbit{position:absolute;inset:-3px;pointer-events:none;opacity:0;color:#ffac23;filter:drop-shadow(0 0 2px white)}
+.orbit svg{position:absolute;top:0;right:0}
+.hint,.sample{position:absolute;right:0;top:calc(100% + 10px);white-space:nowrap;background:white;color:#143964;box-shadow:0 5px 20px #183a6c24;border-radius:14px;padding:9px 14px;font:500 14px var(--font-sans)}
+.hint{opacity:0;pointer-events:none}
+.sample{right:10px;padding:16px 20px;line-height:1.6}
+.nav-member:is(:hover,:focus-visible) :is(.orbit,.hint){opacity:1}
+nav:has(.sample) .hint{display:none}
+.explore{display:flex;align-items:center;gap:6px;color:#385073;font:600 16px var(--font-sans);border:0;background:none;cursor:pointer}
+.explore svg{font-size:22px;color:#2277df}
+aside{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;padding:5px;border-radius:30px;background:white;box-shadow:0 4px 24px #123b7226;z-index:80}
+aside button{white-space:nowrap;font:600 14px var(--font-sans);border:0;border-radius:30px;background:white;color:#405777;cursor:pointer;padding:10px 16px}
+aside button[aria-pressed=true]{background:#116be1;color:white}
+@media(prefers-reduced-motion:no-preference){
+.orbit,.hint,.explore svg,nav .scene-switch svg{transition:opacity .18s ease,transform .45s cubic-bezier(.22,.8,.25,1)}
+.nav-member:is(:hover,:focus-visible) .orbit{transform:rotate(300deg)}
+.explore:is(:hover,:focus-visible) svg{transform:rotate(25deg)}
+nav .scene-switch button[aria-pressed=true] svg{transform:rotate(-14deg)}
+}
+@media(max-width:720px){
+.app-nav{gap:8px}
+nav .scene-switch button,.explore{width:36px;font-size:0;gap:0}
+aside{bottom:12px}
+aside button{padding:9px 10px;font-size:13px}
+main .scene-switch{bottom:76px}
+}

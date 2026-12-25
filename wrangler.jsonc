@@ -7,6 +7,7 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api", "/api/*"]
   },
+  "build": { "command": "node scripts/build-beginner.cjs", "watch_dir": "backend/models/beginner" },
   "main": "backend/worker.mjs",
   "compatibility_date": "2026-06-01",
   "compatibility_flags": ["nodejs_compat"],

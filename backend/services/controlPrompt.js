@@ -18,7 +18,7 @@ Use friendly, direct language. Write the starting task and demo as steps the lea
 
 Return only the chosen project as a JSON object in this shape:
 {
-  "title": "<short title for this specific project>",
+  "title": "<short project title. Wit and questions are welcome when the title makes the project clear on its own. Avoid vague fragments>",
   "whyItFits": "<one short sentence connecting the project to the learner's answers>",
   "firstVersion": "<name the framework or JavaScript, then describe the user's action and result>",
   "realLifeExample": "<who would use it and the recurring problem they face>",

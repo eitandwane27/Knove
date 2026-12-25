@@ -1,6 +1,6 @@
 /* Keep the outgoing question out of layout and the incoming one in normal flow. */
 .quiz-stage { display: flow-root; position: relative; }
-.quiz-stage > [inert] { position: absolute; inset: 0 0 auto; pointer-events: none; }
+.quiz-stage > .skill-body[inert] { position: absolute; inset: 0 0 auto; pointer-events: none; }
 .flow-main:has(.skill-question), .preview:has(.skill-question) { overflow-x: clip; }
 
 #skill-count [data-slot="sliding-number"] { vertical-align: -.08em; }
@@ -115,7 +115,6 @@ html:not([data-motion="off"]) .skill-body .btn[data-slot="button"] {
       .preferences legend, .field, .btn, .skill-idea, details, .interest-filters, .save-reminder {
         animation: quiz-deal .3s var(--arrive) calc(var(--arrival) + 115ms) backwards;
       }
-      &.interest-step::before { animation: quiz-horizon .55s var(--arrive) var(--arrival) backwards; }
     }
   }
   @media (min-width: 48rem) {
@@ -139,7 +138,6 @@ html:not([data-motion="off"]) .skill-body .btn[data-slot="button"] {
 }
 @keyframes quiz-illustration { from { scale: .65; rotate: var(--tilt, -8deg); } }
 @keyframes quiz-arrive { from { opacity: 0; translate: var(--drift) var(--lift); rotate: var(--tilt); } }
-@keyframes quiz-horizon { from { opacity: 0; scale: .9; translate: 0 20px; } }
 @keyframes quiz-pop { 40% { translate: 0 -3px; } }
 @keyframes quiz-hop { 42% { translate: 0 -8px; rotate: -8deg; } 75% { rotate: 3deg; } }
 @keyframes quiz-wait { 50% { opacity: .72; } }
